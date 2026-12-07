@@ -748,14 +748,19 @@ function setClass(c){
   leaveToLanding();
 }
 
-/* 반을 바꾸면 이전 반의 영상은 바로 닫는다 */
+/* 반을 바꾸면 이전 반의 영상·자료 화면은 바로 닫는다 */
 function resetDemoView(){
   videoOpen = false;
   demoPos = 0;
   demoPlaying = false;
   demoFormOpen = false;
   videoFormOpen = false;
+  filesFormOpen = false;
+  titleEditOpen = false;
+  videoDelArmed = false;
+  clearTimeout(videoDelTimer);
   if (demoVid){ try { demoVid.pause(); } catch(e){} demoVid = null; }
+  closeDemoLightbox();
 }
 
 function setView(v){

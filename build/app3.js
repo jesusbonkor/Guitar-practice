@@ -451,9 +451,16 @@ document.addEventListener('keydown', function(ev){
 var demoBody = $('demoBody');
 var demoExtBtn = $('demoExt');
 var demoVidBtn = $('demoVid');
+var demoFileBtn = $('demoFileBtn');
 var demoFormOpen = false;
 var videoFormOpen = false;
+var filesFormOpen = false;
+var titleEditOpen = false;
+var filesBusy = false;
 var vidBusy = false;
+var videoDelArmed = false;
+var videoDelTimer = null;
+var lbState = null;
 var videoOpen = false;
 var demoVid = null;
 var demoPos = 0;
@@ -463,6 +470,7 @@ var DEMO_DEFAULT_CLS = 'A';   /* 기본 영상(demo.m4a)은 A반에만 */
 var DEMO_BUCKET = 'demo-videos';
 var DEMO_MAX_BYTES = 50 * 1024 * 1024;
 var DEMO_MAX_LABEL = '50MB';
+var DEMO_MAX_FILES = 10;        /* 반별 자료(PDF·사진)는 10개까지 */
 
 function demoGet(k){ var v = store.get(clsPrefix() + k); return v === null ? '' : String(v).trim(); }
 function isHttp(u){ return /^https?:\/\//i.test(u); }
@@ -488,12 +496,13 @@ function paintDemo(isTap){
   var noVideo = !hasOwn && cls !== DEMO_DEFAULT_CLS;   /* B·C반은 올린 영상만 */
   if (noVideo) videoOpen = false;
   var metaText = hasOwn ? (vidTitle || '올린 영상') : DEMO_META;
+  var fileList = demoFilesRead();
 
   if (noVideo){
     var none = el('div', 'demo-empty');
     none.appendChild(el('p', 'demo-empty-main', '아직 ' + clsName() + ' 시범 연주 영상이 올라오지 않았어요.'));
     none.appendChild(el('p', 'demo-empty-sub', isTeacher()
-      ? '‘🎬 ' + clsName() + ' 영상 올리기’ 버튼으로 영상을 올려 주세요.'
+      ? '‘🎬 영상 올리기’ 버튼으로 영상을 올려 주세요.'
       : '선생님이 영상을 올리면 여기에서 볼 수 있어요.'));
     demoBody.appendChild(none);
   } else {
@@ -573,6 +582,18 @@ function paintDemo(isTap){
     demoVid = v;
   }
 
+  /* 선생님: 올린 영상의 제목 수정·영상 삭제를 폼 밖에 바로 둔다 */
+  if (hasOwn && isTeacher()){
+    demoBody.appendChild(videoToolsBox());
+    if (titleEditOpen) renderTitleForm(vidTitle);
+  } else if (titleEditOpen){
+    titleEditOpen = false;
+  }
+
+  /* 반별 자료(PDF·사진) — 없으면 칸을 그리지 않는다 */
+  var filesBox = demoFilesBox(fileList);
+  if (filesBox) demoBody.appendChild(filesBox);
+
   if (isHttp(savedUrl)){
     var a = document.createElement('a');
     a.className = 'demo-ext-link';
@@ -583,15 +604,21 @@ function paintDemo(isTap){
     demoBody.appendChild(a);
   }
   if (demoVidBtn){
-    demoVidBtn.textContent = videoFormOpen ? '닫기' : ('🎬 ' + clsName() + ' 영상 올리기');
+    demoVidBtn.textContent = videoFormOpen ? '닫기' : '🎬 영상 올리기';
     demoVidBtn.setAttribute('aria-expanded', videoFormOpen ? 'true' : 'false');
     demoVidBtn.hidden = !isTeacher();
+  }
+  if (demoFileBtn){
+    demoFileBtn.textContent = filesFormOpen ? '닫기' : '📎 PDF/사진 올리기';
+    demoFileBtn.setAttribute('aria-expanded', filesFormOpen ? 'true' : 'false');
+    demoFileBtn.hidden = !isTeacher();
   }
   if (demoExtBtn){
     demoExtBtn.textContent = demoFormOpen ? '닫기' : '외부 링크';
     demoExtBtn.setAttribute('aria-expanded', demoFormOpen ? 'true' : 'false');
     demoExtBtn.hidden = !isTeacher();
   }
+  if (filesFormOpen) renderFilesForm(fileList);
   if (videoFormOpen) renderVideoForm();
   if (demoFormOpen) renderDemoForm();
 }
@@ -662,14 +689,21 @@ function renderDemoForm(){
 }
 if (demoExtBtn) demoExtBtn.addEventListener('click', function(){
   demoFormOpen = !demoFormOpen;
-  if (demoFormOpen) videoFormOpen = false;
+  if (demoFormOpen){ videoFormOpen = false; filesFormOpen = false; titleEditOpen = false; }
   paintDemo(false);
 });
 
 /* ── 선생님: 시범 연주 영상 직접 올리기 (Supabase Storage) ── */
 if (demoVidBtn) demoVidBtn.addEventListener('click', function(){
   videoFormOpen = !videoFormOpen;
-  if (videoFormOpen) demoFormOpen = false;
+  if (videoFormOpen){ demoFormOpen = false; filesFormOpen = false; titleEditOpen = false; }
+  paintDemo(false);
+});
+
+/* ── 선생님: 반별 자료(PDF·사진) 올리기 ── */
+if (demoFileBtn) demoFileBtn.addEventListener('click', function(){
+  filesFormOpen = !filesFormOpen;
+  if (filesFormOpen){ videoFormOpen = false; demoFormOpen = false; titleEditOpen = false; }
   paintDemo(false);
 });
 
@@ -849,3 +883,567 @@ function resetDemoVideo(url){
   paintDemo(false);
   toast('기본 영상으로 되돌렸어요.', 2800);
 }
+
+/* ═══════════════ 선생님: 올린 영상 제목 수정 · 영상 삭제 ═══════════════ */
+function videoToolsBox(){
+  var box = el('div', 'demo-vtools');
+
+  var edit = el('button', 'vt-btn', '제목 수정');
+  edit.type = 'button';
+  edit.id = 'demoTitleEdit';
+  edit.setAttribute('aria-expanded', titleEditOpen ? 'true' : 'false');
+  edit.addEventListener('click', function(){
+    titleEditOpen = !titleEditOpen;
+    if (titleEditOpen){ videoFormOpen = false; demoFormOpen = false; filesFormOpen = false; }
+    paintDemo(false);
+  });
+  box.appendChild(edit);
+
+  var del = el('button', 'vt-btn del' + (videoDelArmed ? ' armed' : ''), videoDelArmed ? '정말 삭제할까요?' : '영상 삭제');
+  del.type = 'button';
+  del.id = 'demoVideoDel';
+  del.addEventListener('click', function(){
+    if (!videoDelArmed){
+      videoDelArmed = true;
+      del.classList.add('armed');
+      del.textContent = '정말 삭제할까요?';
+      clearTimeout(videoDelTimer);
+      videoDelTimer = setTimeout(function(){
+        videoDelArmed = false;
+        var b = $('demoVideoDel');
+        if (b){ b.classList.remove('armed'); b.textContent = '영상 삭제'; }
+      }, 4000);
+      return;
+    }
+    clearTimeout(videoDelTimer);
+    videoDelArmed = false;
+    deleteDemoVideo();
+  });
+  box.appendChild(del);
+
+  return box;
+}
+
+function renderTitleForm(vidTitle){
+  var form = el('div', 'demo-form');
+  form.appendChild(el('p', 'demo-lead', '이번 주 ' + clsName() + ' 영상 제목을 고쳐 주세요. (선생님만)'));
+
+  var f1 = el('label', 'demo-field');
+  f1.appendChild(el('span', 'demo-flabel', '제목'));
+  var ti = document.createElement('input');
+  ti.className = 'demo-input';
+  ti.type = 'text';
+  ti.maxLength = 60;
+  ti.autocomplete = 'off';
+  ti.placeholder = '예: 2과 연습 · 아르페지오';
+  ti.value = vidTitle || '';
+  ti.id = 'demoTitleIn';
+  f1.appendChild(ti);
+
+  var btnRow = el('div', 'demo-form-btns');
+  var ok = el('button', 'tbtn primary', '저장');
+  ok.type = 'button';
+  ok.id = 'demoTitleSave';
+  var cancel = el('button', 'tbtn', '취소');
+  cancel.type = 'button';
+  btnRow.appendChild(ok); btnRow.appendChild(cancel);
+
+  form.appendChild(f1); form.appendChild(btnRow);
+  demoBody.appendChild(form);
+
+  ok.addEventListener('click', function(){
+    var t = ti.value.trim().slice(0, 60);
+    store.set(clsPrefix() + 'demo:videoTitle', t);
+    titleEditOpen = false;
+    paintDemo(false);
+    toast(t ? '영상 제목을 바꿨어요.' : '영상 제목을 지웠어요.', 2400);
+  });
+  cancel.addEventListener('click', function(){ titleEditOpen = false; paintDemo(false); });
+  ti.addEventListener('keydown', function(ev){ if (ev.key === 'Enter'){ ev.preventDefault(); ok.click(); } });
+}
+
+function deleteDemoVideo(){
+  var url = demoGet('demo:videoUrl');
+  store.del(clsPrefix() + 'demo:videoUrl');
+  store.del(clsPrefix() + 'demo:videoTitle');
+  if (isHttp(url)) deleteDemoObject(url);
+  videoOpen = false;
+  demoPos = 0;
+  demoPlaying = false;
+  titleEditOpen = false;
+  videoFormOpen = false;
+  videoDelArmed = false;
+  clearTimeout(videoDelTimer);
+  paintDemo(false);
+  toast('올린 영상을 지웠어요.', 2800);
+}
+
+/* ═══════════════ 반별 자료: 악보 PDF · 사진 ═══════════════ */
+function demoFilesRead(){
+  var raw = demoGet('demo:files');
+  if (!raw) return [];
+  var arr;
+  try { arr = JSON.parse(raw); } catch(e){ return []; }
+  if (!arr || typeof arr.length !== 'number') return [];
+  var out = [];
+  for (var i = 0; i < arr.length && out.length < DEMO_MAX_FILES; i++){
+    var it = arr[i];
+    if (!it || !isHttp(it.url)) continue;
+    out.push({
+      url: String(it.url),
+      name: String(it.name || ''),
+      kind: (it.kind === 'pdf') ? 'pdf' : 'image',
+      size: +it.size || 0,
+      at: +it.at || 0
+    });
+  }
+  return out;
+}
+
+function demoFilesSave(list){
+  if (!list || !list.length){ store.del(clsPrefix() + 'demo:files'); return; }
+  store.set(clsPrefix() + 'demo:files', JSON.stringify(list.slice(0, DEMO_MAX_FILES)));
+}
+
+function docKindOf(file){
+  var t = String((file && file.type) || '').toLowerCase();
+  var n = String((file && file.name) || '').toLowerCase();
+  if (t === 'application/pdf' || /\.pdf$/.test(n)) return 'pdf';
+  if (t.indexOf('image/') === 0 || /\.(jpe?g|png|webp|gif|bmp|avif|heic|heif)$/.test(n)) return 'image';
+  return '';
+}
+
+function docExtOf(name, kind){
+  var m = /\.([a-z0-9]{2,5})$/i.exec(String(name || ''));
+  var ext = m ? m[1].toLowerCase() : '';
+  if (/^(pdf|jpe?g|png|webp|gif|bmp|avif|heic|heif)$/.test(ext)) return ext === 'jpeg' ? 'jpg' : ext;
+  return kind === 'pdf' ? 'pdf' : 'jpg';
+}
+
+function docPrettyName(file, kind){
+  var n = String((file && file.name) || '').replace(/[\\/:*?"<>|]/g, ' ').trim();
+  if (!n) n = (kind === 'pdf') ? '자료.pdf' : '사진';
+  if (n.length > 80) n = n.slice(0, 76) + (kind === 'pdf' ? '.pdf' : '');
+  return n;
+}
+
+function demoFilesBox(list){
+  if (!list.length) return null;
+  var wrap = el('div', 'df-wrap');
+  wrap.appendChild(el('p', 'df-label', '이번 주 자료 · ' + list.length + '개'));
+  var grid = el('div', 'df-grid');
+  for (var i = 0; i < list.length; i++) grid.appendChild(demoFileCard(list[i], i, list));
+  wrap.appendChild(grid);
+  return wrap;
+}
+
+function demoFileCard(it, idx, list){
+  var isPdf = (it.kind === 'pdf');
+  var name = it.name || (isPdf ? '자료.pdf' : '사진');
+  var card = el('div', 'df-item ' + (isPdf ? 'pdf' : 'img'));
+  card.setAttribute('data-kind', it.kind);
+  card.setAttribute('data-idx', String(idx));
+
+  if (isPdf){
+    var a = document.createElement('a');
+    a.className = 'df-open';
+    a.href = it.url;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.setAttribute('aria-label', name + ' · 새 탭에서 열기');
+    var ic = el('span', 'df-ico', '📄');
+    ic.setAttribute('aria-hidden', 'true');
+    a.appendChild(ic);
+    a.appendChild(el('span', 'df-name', /\.pdf$/i.test(name) ? name : name + '.pdf'));
+    card.appendChild(a);
+  } else {
+    var b = el('button', 'df-open');
+    b.type = 'button';
+    b.setAttribute('aria-label', name + ' · 크게 보기');
+    var img = document.createElement('img');
+    img.className = 'df-thumb';
+    img.alt = name;
+    img.decoding = 'async';
+    img.loading = 'lazy';
+    img.src = it.url;
+    img.addEventListener('error', function(){
+      if (!img.parentNode) return;
+      var fb = el('span', 'df-fallback', name);
+      img.parentNode.replaceChild(fb, img);
+    });
+    b.appendChild(img);
+    b.addEventListener('click', function(){ openDemoLightbox(idx, list); });
+    card.appendChild(b);
+  }
+
+  if (isTeacher()){
+    var del = el('button', 'df-del', '× 삭제');
+    del.type = 'button';
+    del.setAttribute('aria-label', name + ' 삭제');
+    var armed = false, t = null;
+    del.addEventListener('click', function(){
+      if (!armed){
+        armed = true;
+        del.classList.add('armed');
+        del.textContent = '정말 삭제?';
+        clearTimeout(t);
+        t = setTimeout(function(){
+          armed = false;
+          del.classList.remove('armed');
+          del.textContent = '× 삭제';
+        }, 4000);
+        return;
+      }
+      clearTimeout(t);
+      removeDemoFile(it);
+    });
+    card.appendChild(del);
+  }
+  return card;
+}
+
+function removeDemoFile(it){
+  var list = demoFilesRead();
+  var next = [], hit = false;
+  for (var i = 0; i < list.length; i++){
+    if (!hit && list[i].url === it.url){ hit = true; continue; }
+    next.push(list[i]);
+  }
+  if (!hit) return;
+  demoFilesSave(next);
+  deleteDemoObject(it.url);
+  closeDemoLightbox();
+  paintDemo(false);
+  toast('자료를 지웠어요.', 2400);
+}
+
+function renderFilesForm(list){
+  var form = el('div', 'demo-form');
+  var room = DEMO_MAX_FILES - list.length;
+  form.appendChild(el('p', 'demo-lead', '휴대폰에 있는 악보 PDF나 사진을 ' + clsName() +
+    ' 자료로 올릴 수 있어요. (선생님만 · 개당 ' + DEMO_MAX_LABEL + ' · ' + DEMO_MAX_FILES + '개까지)'));
+
+  if (room <= 0){
+    form.appendChild(el('p', 'demo-err', '자료가 ' + DEMO_MAX_FILES + '개로 가득 찼어요. 하나를 지우고 올려 주세요.'));
+    demoBody.appendChild(form);
+    return;
+  }
+
+  var f1 = el('label', 'demo-field');
+  f1.appendChild(el('span', 'demo-flabel', '자료'));
+  var fi = document.createElement('input');
+  fi.className = 'demo-input demo-file';
+  fi.type = 'file';
+  fi.accept = 'application/pdf,image/*';
+  fi.multiple = true;
+  fi.id = 'demoFilePick';
+  f1.appendChild(fi);
+
+  var picked = el('p', 'demo-lead', '');
+  picked.id = 'demoFilePicked';
+  picked.hidden = true;
+
+  var err = el('p', 'demo-err', '');
+  err.hidden = true;
+  err.id = 'demoFilesErr';
+  var prog = el('p', 'demo-prog', '');
+  prog.hidden = true;
+  prog.id = 'demoFilesProg';
+
+  var btnRow = el('div', 'demo-form-btns');
+  var ok = el('button', 'tbtn primary', '올리기');
+  ok.type = 'button';
+  ok.id = 'demoFilesUpload';
+  var cancel = el('button', 'tbtn', '닫기');
+  cancel.type = 'button';
+  btnRow.appendChild(ok); btnRow.appendChild(cancel);
+
+  form.appendChild(f1); form.appendChild(picked);
+  form.appendChild(err); form.appendChild(prog); form.appendChild(btnRow);
+  demoBody.appendChild(form);
+
+  function fileListNow(){
+    var out = [];
+    var fs = fi.files;
+    if (!fs) return out;
+    for (var i = 0; i < fs.length; i++) out.push(fs[i]);
+    return out;
+  }
+  fi.addEventListener('change', function(){
+    var fs = fileListNow();
+    picked.hidden = !fs.length;
+    picked.textContent = fs.length ? ('고른 파일 ' + fs.length + '개 · ' + fs.map(function(f){ return f.name; }).join(', ')) : '';
+  });
+
+  ok.addEventListener('click', function(){
+    if (filesBusy) return;
+    var fs = fileListNow();
+    if (!fs.length){
+      err.textContent = '올릴 PDF나 사진을 골라 주세요.';
+      err.hidden = false;
+      return;
+    }
+    var take = [];
+    for (var i = 0; i < fs.length; i++){
+      var kind = docKindOf(fs[i]);
+      if (!kind){
+        err.textContent = 'PDF나 사진(JPG·PNG 등)만 올릴 수 있어요 · ' + fs[i].name;
+        err.hidden = false;
+        return;
+      }
+      if (fs[i].size > DEMO_MAX_BYTES){
+        err.textContent = fs[i].name + ' 파일이 너무 커요 (' + fmtKB(fs[i].size) + ' / ' + DEMO_MAX_LABEL + ').';
+        err.hidden = false;
+        return;
+      }
+      take.push({ file: fs[i], kind: kind });
+    }
+    var roomNow = DEMO_MAX_FILES - demoFilesRead().length;
+    if (take.length > roomNow){
+      err.textContent = '자료는 ' + DEMO_MAX_FILES + '개까지예요. 지금은 ' + Math.max(0, roomNow) + '개까지 올릴 수 있어요.';
+      err.hidden = false;
+      return;
+    }
+    err.hidden = true;
+    filesBusy = true;
+    ok.disabled = true;
+    cancel.disabled = true;
+    prog.hidden = false;
+    prog.textContent = '올리는 중… 0%';
+
+    var done = 0, added = 0, cur = demoFilesRead(), stamp = Date.now();
+    function step(){
+      if (done >= take.length){
+        filesBusy = false;
+        filesFormOpen = false;
+        paintDemo(false);
+        toast(added + '개 자료를 올렸어요.', 3000);
+        return;
+      }
+      var one = take[done];
+      prog.textContent = '올리는 중… (' + (done + 1) + '/' + take.length + ') 0%';
+      ok.textContent = '올리는 중… ' + (done + 1) + '/' + take.length;
+      uploadDemoDoc(one.file, stamp, done + 1, one.kind, function(pct){
+        prog.textContent = '올리는 중… (' + (done + 1) + '/' + take.length + ') ' + pct + '%';
+      }, function(item){
+        cur.push(item);
+        demoFilesSave(cur);
+        done++; added++;
+        step();
+      }, function(msg){
+        filesBusy = false;
+        ok.disabled = false;
+        cancel.disabled = false;
+        ok.textContent = '올리기';
+        prog.hidden = true;
+        err.textContent = msg + (added ? ' (' + added + '개는 올라갔어요. 닫으면 볼 수 있어요.)' : '');
+        err.hidden = false;
+      });
+    }
+    step();
+  });
+  cancel.addEventListener('click', function(){ filesFormOpen = false; paintDemo(false); });
+}
+
+function uploadDemoDoc(file, stamp, seq, kind, onProg, onDone, onFail){
+  var path = cls + '/files/' + stamp + '_' + seq + '.' + docExtOf(file.name, kind);
+  var upUrl = SUPA_URL + '/storage/v1/object/' + DEMO_BUCKET + '/' + path;
+  var pubUrl = SUPA_URL + '/storage/v1/object/public/' + DEMO_BUCKET + '/' + path;
+  var xhr = new XMLHttpRequest();
+  xhr.open('POST', upUrl, true);
+  xhr.timeout = 180000;
+  xhr.setRequestHeader('apikey', SUPA_KEY);
+  xhr.setRequestHeader('Authorization', 'Bearer ' + SUPA_KEY);
+  xhr.setRequestHeader('Content-Type', file.type || (kind === 'pdf' ? 'application/pdf' : 'image/jpeg'));
+  xhr.setRequestHeader('cache-control', 'max-age=3600');
+  xhr.setRequestHeader('x-upsert', 'true');
+  xhr.upload.onprogress = function(ev){
+    if (ev.lengthComputable && ev.total > 0) onProg(Math.min(100, Math.round(ev.loaded / ev.total * 100)));
+  };
+  xhr.onload = function(){
+    if (xhr.status >= 200 && xhr.status < 300){
+      onDone({
+        url: pubUrl,
+        name: docPrettyName(file, kind),
+        kind: kind,
+        size: file.size || 0,
+        at: Date.now()
+      });
+    } else {
+      onFail('자료를 올리지 못했어요 (HTTP ' + xhr.status + '). 잠시 뒤 다시 해 주세요.');
+    }
+  };
+  xhr.onerror = function(){ onFail('연결이 끊겨 올리지 못했어요. 다시 해 보세요.'); };
+  xhr.ontimeout = function(){ onFail('시간이 너무 오래 걸려 올리지 못했어요. 파일을 나눠 다시 해 주세요.'); };
+  xhr.send(file);
+}
+
+/* ═══════════════ 사진 크게 보기 (라이트박스) ═══════════════ */
+function openDemoLightbox(idx, list){
+  var target = list[idx];
+  if (!target || target.kind === 'pdf') return;
+  var imgs = [];
+  for (var i = 0; i < list.length; i++) if (list[i].kind === 'image') imgs.push(list[i]);
+  var start = -1;
+  for (var j = 0; j < imgs.length; j++) if (imgs[j].url === target.url) start = j;
+  if (start < 0) return;
+  closeDemoLightbox();
+
+  var lb = el('div', 'demo-lb');
+  lb.id = 'demoLb';
+  lb.setAttribute('role', 'dialog');
+  lb.setAttribute('aria-modal', 'true');
+  lb.setAttribute('aria-label', '자료 사진 크게 보기');
+
+  var top = el('div', 'demo-lb-top');
+  var nm = el('p', 'demo-lb-name', '');
+  nm.id = 'demoLbName';
+  var x = el('button', 'demo-lb-x', '✕ 닫기');
+  x.type = 'button';
+  x.id = 'demoLbClose';
+  x.addEventListener('click', function(){ closeDemoLightbox(); });
+  top.appendChild(nm); top.appendChild(x);
+
+  var mid = el('div', 'demo-lb-mid');
+  var prev = el('button', 'demo-lb-nav', '‹');
+  prev.type = 'button';
+  prev.id = 'demoLbPrev';
+  prev.setAttribute('aria-label', '이전 사진');
+  var img = document.createElement('img');
+  img.className = 'demo-lb-img';
+  img.id = 'demoLbImg';
+  img.alt = '';
+  var next = el('button', 'demo-lb-nav', '›');
+  next.type = 'button';
+  next.id = 'demoLbNext';
+  next.setAttribute('aria-label', '다음 사진');
+  mid.appendChild(prev); mid.appendChild(img); mid.appendChild(next);
+
+  var foot = el('p', 'demo-lb-foot', '');
+  foot.id = 'demoLbFoot';
+
+  lb.appendChild(top); lb.appendChild(mid); lb.appendChild(foot);
+  document.body.appendChild(lb);
+
+  lbState = { imgs: imgs, pos: start };
+  setDemoLightboxPos(start);
+
+  prev.addEventListener('click', function(){ stepDemoLightbox(-1); });
+  next.addEventListener('click', function(){ stepDemoLightbox(1); });
+  lb.addEventListener('click', function(ev){ if (ev.target === lb || ev.target === mid) closeDemoLightbox(); });
+  document.body.style.overflow = 'hidden';
+  try { x.focus({ preventScroll: true }); } catch(e){}
+}
+
+function setDemoLightboxPos(pos){
+  if (!lbState || !lbState.imgs.length) return;
+  var imgs = lbState.imgs;
+  if (pos < 0) pos = imgs.length - 1;
+  if (pos >= imgs.length) pos = 0;
+  lbState.pos = pos;
+  var it = imgs[pos];
+  var img = $('demoLbImg'), nm = $('demoLbName'), foot = $('demoLbFoot');
+  var prev = $('demoLbPrev'), next = $('demoLbNext');
+  if (img){ img.src = it.url; img.alt = it.name || '자료 사진'; }
+  if (nm) nm.textContent = it.name || '자료 사진';
+  if (prev) prev.hidden = imgs.length < 2;
+  if (next) next.hidden = imgs.length < 2;
+  if (foot) foot.textContent = imgs.length > 1 ? ((pos + 1) + ' / ' + imgs.length + ' · 좌우로 넘겨 볼 수 있어요') : '바깥을 누르면 닫혀요';
+}
+
+function stepDemoLightbox(step){
+  if (!lbState) return;
+  setDemoLightboxPos(lbState.pos + step);
+}
+
+function closeDemoLightbox(){
+  var lb = $('demoLb');
+  if (lb && lb.parentNode) lb.parentNode.removeChild(lb);
+  lbState = null;
+  document.body.style.overflow = '';
+}
+
+document.addEventListener('keydown', function(ev){
+  if (ev.key === 'Escape' && $('demoLb')){ ev.preventDefault(); closeDemoLightbox(); }
+});
+
+/* ═══════════════ 매일 12시·6시 연습 알람 (.ics 다운로드) ═══════════════ */
+function icsUtcStamp(d){
+  return '' + d.getUTCFullYear() + pad(d.getUTCMonth() + 1) + pad(d.getUTCDate()) +
+         'T' + pad(d.getUTCHours()) + pad(d.getUTCMinutes()) + pad(d.getUTCSeconds()) + 'Z';
+}
+
+function buildPracticeIcs(){
+  var now = new Date();
+  var day = '' + now.getFullYear() + pad(now.getMonth() + 1) + pad(now.getDate());
+  var stamp = icsUtcStamp(now);
+  var DESC = '악기 연습 수첩에서 오늘 연습 도장을 찍어 보세요!';
+
+  function ev(id, hh, name){
+    return [
+      'BEGIN:VEVENT',
+      'UID:guitar-practice-' + pad(hh) + '00-' + id + '@guitar-practice',
+      'DTSTAMP:' + stamp,
+      'DTSTART;TZID=Asia/Seoul:' + day + 'T' + pad(hh) + '0000',
+      'DTEND;TZID=Asia/Seoul:' + day + 'T' + pad(hh) + '1000',
+      'RRULE:FREQ=DAILY',
+      'SUMMARY:' + name,
+      'DESCRIPTION:' + DESC,
+      'BEGIN:VALARM',
+      'TRIGGER:-PT0M',
+      'ACTION:DISPLAY',
+      'DESCRIPTION:' + name,
+      'END:VALARM',
+      'END:VEVENT'
+    ];
+  }
+
+  var lines = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Guitar Practice//KR',
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+    /* 아이폰·안드로이드 캘린더가 한국 시각으로 읽도록 표준 시간대를 함께 넣는다 */
+    'BEGIN:VTIMEZONE',
+    'TZID:Asia/Seoul',
+    'BEGIN:STANDARD',
+    'DTSTART:19700101T000000',
+    'TZOFFSETFROM:+0900',
+    'TZOFFSETTO:+0900',
+    'TZNAME:KST',
+    'END:STANDARD',
+    'END:VTIMEZONE'
+  ];
+  lines = lines.concat(ev('noon', 12, '🎵 악기 연습 시간 (낮 12시)'));
+  lines = lines.concat(ev('evening', 18, '🎵 악기 연습 시간 (저녁 6시)'));
+  lines.push('END:VCALENDAR');
+  return lines.join('\r\n') + '\r\n';
+}
+
+function downloadPracticeIcs(){
+  var text = buildPracticeIcs();
+  var name = 'instrument-practice-alarm.ics';
+  var blob = null;
+  try { blob = new Blob([text], { type: 'text/calendar;charset=utf-8' }); } catch(e){ blob = null; }
+  var url = '';
+  if (blob && window.URL && window.URL.createObjectURL){
+    url = URL.createObjectURL(blob);
+  } else {
+    url = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(text);
+  }
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  a.rel = 'noopener';
+  a.style.display = 'none';
+  document.body.appendChild(a);
+  try { a.click(); } catch(e){}
+  setTimeout(function(){
+    if (url.indexOf('blob:') === 0) { try { URL.revokeObjectURL(url); } catch(e){} }
+    if (a.parentNode) a.parentNode.removeChild(a);
+  }, 2000);
+  toast('캘린더 파일을 내려받았어요! 파일을 열어 ‘추가’를 누르시면 매일 12시·6시 알림이 등록됩니다.', 4600);
+}
+
+if ($('alarmBtn')) $('alarmBtn').addEventListener('click', downloadPracticeIcs);

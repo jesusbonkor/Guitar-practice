@@ -7,8 +7,8 @@
   <div class="lwrap">
 
     <header class="lhead">
-      <p class="leyebrow">기타 강습 · 주간 점검</p>
-      <h1 class="ltitle"><span class="lmark" aria-hidden="true">🎸</span> 기타 연습 수첩</h1>
+      <p class="leyebrow">악기 강습 · 주간 점검</p>
+      <h1 class="ltitle"><span class="lmark" aria-hidden="true">🎵</span> 악기 연습 수첩</h1>
       <p class="lsub">함께 연습하고 도장을 찍는 우리 반 수첩</p>
     </header>
 
@@ -82,10 +82,10 @@
   <header class="top">
     <div class="title-row">
       <div style="min-width:0">
-        <p class="eyebrow">기타 강습 · 주간 점검</p>
-        <h1>기타 연습 수첩</h1>
+        <p class="eyebrow">악기 강습 · 주간 점검</p>
+        <h1>악기 연습 수첩</h1>
       </div>
-      <div class="seal" aria-hidden="true"><span>연습<br>기타반</span></div>
+      <div class="seal" aria-hidden="true"><span>연습<br>악기반</span></div>
     </div>
 
     <p class="who"><span class="who-name" id="whoName">이름을 골라 주세요</span><button type="button" class="who-btn" id="changeMe" hidden>이름 바꾸기</button></p>
@@ -112,11 +112,16 @@
       <section class="demo" aria-label="이번 주 시범 연주">
         <div class="demo-head">
           <p class="demo-eyebrow" id="demoEyebrow">이번 주 시범 연주</p>
-          <button type="button" class="demo-ext vid" id="demoVid" aria-expanded="false" hidden>🎬 영상 올리기</button>
-          <button type="button" class="demo-ext" id="demoExt" aria-expanded="false" hidden>외부 링크</button>
+          <div class="demo-tools">
+            <button type="button" class="demo-ext vid" id="demoVid" aria-expanded="false" hidden>🎬 영상 올리기</button>
+            <button type="button" class="demo-ext file" id="demoFileBtn" aria-expanded="false" hidden>📎 PDF/사진 올리기</button>
+            <button type="button" class="demo-ext" id="demoExt" aria-expanded="false" hidden>외부 링크</button>
+          </div>
         </div>
         <div id="demoBody"></div>
       </section>
+
+      <button type="button" class="alarm-btn" id="alarmBtn">⏰ 매일 12시·6시 연습 알람 추가</button>
     </div>
 
     <p class="shared-note"><span>친구들 도장이 함께 보입니다. 서로 격려해 주세요.</span><span class="sync-note" id="syncNote"></span><button type="button" class="refresh" id="refreshBtn">↻ 새로고침</button></p>

@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f4ecd7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#121419" media="(prefers-color-scheme: dark)">
-<title>기타 연습 수첩</title>
+<title>악기 연습 수첩</title>
 <style>
   :root{
     --paper:#f4ecd7;
