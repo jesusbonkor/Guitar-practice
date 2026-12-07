@@ -381,6 +381,9 @@
     font-size:11px;line-height:1;opacity:.95;
   }
   .pstamp.locked .bn{opacity:.55}
+  .pstamp.later{opacity:.45;border-style:dotted}
+  .pstamp.later:active{transform:none}
+  .pstamp.later .bn{opacity:.6}
   .tbtn{
     min-height:40px;padding:0 8px;border-radius:9px;border:1.5px solid var(--rule-2);
     background:var(--card);color:var(--ink-2);font-size:12.5px;font-weight:800;
@@ -1712,13 +1715,17 @@
     if (document.activeElement !== pracGoalIn) pracGoalIn.value = String(goal);
     var wait = stampWaitLeft(pr.who, todayKey);
     for (var k = 0; k < pracBtns.length; k++){
-      var on = (k + 1) <= n;
-      var locked = !on && n >= 1 && wait > 0;
+      var no = k + 1;
+      var on = no <= n;
+      var locked = !on && no === n + 1 && wait > 0;   /* 다음 차례인데 1시간 기다리는 중 */
+      var later = !on && no > n + 1;                    /* 아직 차례가 아닌 도장 */
       pracBtns[k].classList.toggle('on', on);
       pracBtns[k].classList.toggle('locked', locked);
+      pracBtns[k].classList.toggle('later', later);
       pracBtns[k].setAttribute('aria-pressed', on ? 'true' : 'false');
-      pracBtns[k].setAttribute('aria-label', '오늘 ' + (k + 1) + '번째 연습 도장' +
-        (on ? ', 찍힘' : (locked ? ', ' + waitText(wait) + ' 찍을 수 있어요' : '')));
+      pracBtns[k].setAttribute('aria-label', '오늘 ' + no + '번째 연습 도장' +
+        (on ? ', 찍힘' : (later ? ', 아직 차례 아님(' + (n + 1) + '번부터)' :
+         (locked ? ', ' + waitText(wait) + ' 찍을 수 있어요' : ''))));
     }
     if (goal > n){
       pracGoalLine.textContent = '오늘 ' + (goal - n) + '번 더 하면 요일 도장까지!';
@@ -1740,6 +1747,12 @@
     var i = pr.who;
     if (i < 0) return;
     var cur = cntOf(i, todayKey);
+    if (k > cur + 1){
+      /* 순서를 건너뛰는 도장은 찍지 않는다 */
+      showToast('순서대로 ' + (cur + 1) + '번부터 하나씩 찍어 주세요.', 2600);
+      paintPractice();
+      return;
+    }
     var next = (cur >= k) ? (k - 1) : k;
     if (next === cur) return;
     if (next > cur && cur >= 1){
