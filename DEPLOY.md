@@ -36,6 +36,16 @@
   - headless 390px 실측: `test-files.py` **104/104**(로컬 = 배포판): 업로드 2개(경로 규칙·content-type·존재 확인) → 미리보기/라이트박스 → 학생 화면(삭제 버튼 없음) → B반 전환 시 안 보임 → 라이트박스 연 채 반 전환 시 닫힘 → 영상 업로드·제목 수정·2단계 삭제(키·Storage 삭제 확인) → 자료 2단계 개별 삭제 → 빈 칸 숨김 → .ics 내용 검사(120000/180000/RRULE/VALARM/CRLF/파일명) → 토스트 문구.
   - 검수 뒤 `c:*:demo:*` 키 삭제, `demo-videos` 버킷 `A/files`·`B/files`·`C/files` 비움(루트·각 반 폴더 `[]` 확인). `c: C:stu:0`(김ㅇㅇ, 07:50 등록)은 목사님이 쓰신 실제 기록이라 건드리지 않음.
 
+- 6차 배포: 2026-12-08 08:2x KST · `83dcd16` "홈 화면에 추가(PWA): manifest.json·앱 아이콘 3종(192/512/애플 180)·head 메타 태그"
+  - index.html 199,252 B, md5 `cc2db3a23c9d5b78ff5b45172dc0b9fa` (로컬 = 배포판, `curl` 일치)
+  - **앱 아이콘**: `python3 build/make_icons.py` 로 생성 — 2048px 로 그려 LANCZOS 축소. 크림색 `#FAF6EC` 수첩 배경(옅은 줄) + 네이비 `#1d2942` 둥근 테두리 + 적갈색 `#C04A2B` 안쪽 금선 + 가운데 네이비 8분음표 두 개(빔만 적갈색).
+    - `icon-192.png` 9,118 B md5 `651a78725c848989e00d2df9762878a2` · `icon-512.png` 27,796 B md5 `fcaf8c44bb9cf0ec740499165f64ed96` · `apple-touch-icon.png`(180) 8,207 B md5 `73246f196b788de6922c0a5f855d5449` — 모두 RGB(불투명)
+  - **`manifest.json`** 602 B md5 `9f9856409168487785b68f677a85e5da`: name/short_name `악기 연습 수첩`, `start_url`·`scope` `./`, `display: standalone`, `background_color` `#FAF6EC`, `theme_color` `#C04A2B`, icons 2종 `purpose: any maskable`.
+  - **`build/tmp/head.part`**(조립 후 `<head>` 안): `link rel=manifest`, `apple-touch-icon`, `icon type=image/png (icon-192)`, `apple-mobile-web-app-capable=yes`, `apple-mobile-web-app-title=악기 연습 수첩`, `theme-color #C04A2B`(뒤에 기존 라이트 `#f4ecd7`·다크 `#121419` media 판이 그대로 있어 다크 모드에서는 그 색이 쓰임).
+  - **Service Worker 없음**(`grep -c serviceWorker index.html` → 0) — 고친 내용이 캐시 없이 바로 반영되도록.
+  - 배포 확인: Pages `status: built` → `/`·`/index.html`·`/manifest.json`(application/json)·`/icon-192.png`·`/icon-512.png`·`/apple-touch-icon.png` 모두 HTTP 200, md5 로컬=배포 일치. 배포판에서 `link[rel=manifest]`·`apple-touch-icon`·`icon`·`apple-mobile-web-app-*`·`theme-color` 실제 DOM 확인.
+  - 데이터는 건드리지 않음(`C반 0번` 그대로).
+
 ## 올린 파일 (mini-apps/guitar-practice/ 원본 그대로, md5 일치)
 | 파일 | 크기 |
 |---|---|

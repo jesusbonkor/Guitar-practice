@@ -69,3 +69,9 @@ create policy "demo_videos_delete" on storage.objects for delete to anon using (
 수정은 `build/` 의 조각 파일(app1~4.js, stamp.js, extra.css, body.html, tmp/head.part)에서 하고
     ./assemble.sh        # head.part+extra.css+body.html+app1·stamp·app2·app3·app4 → index.html
 로 합친 뒤 push 하세요.
+
+## 홈 화면에 추가 (앱처럼 열기)
+- `manifest.json`(이름 `악기 연습 수첩`, `display: standalone`, `start_url`·`scope` `./`,
+  `background_color` `#FAF6EC`, `theme_color` `#C04A2B`) + 아이콘 3종 `icon-192.png`·`icon-512.png`(any maskable)·`apple-touch-icon.png`(180).
+- 아이콘은 `python3 build/make_icons.py` 로 다시 그립니다(크림색 수첩 배경 + 네이비 테두리 + 적갈색 빔의 8분음표, 2048px 로 그려 축소).
+- **Service Worker 는 넣지 않습니다** — 캐시 때문에 고친 것이 바로 반영되지 않기 때문입니다.
