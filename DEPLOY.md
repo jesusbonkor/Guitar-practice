@@ -7,11 +7,16 @@
 - 2차 배포: 2026-12-08 06:2x KST · 커밋 `10fb64b` "오늘 연습 도장: 순서대로 하나씩만 찍히게" (index.html 90,125 B, md5 `6972db8e6459ff9b1d21b0a9701ebdb8` — 피클 미니앱 판과 동일)
   - 푸시 메모: remote 를 소문자(`guitar-practice`)로 두면 403. **대소문자 그대로** `https://github.com/jesusbonkor/Guitar-practice.git` 로 두어야 푸시된다.
   - 배포 확인: Pages `status: built` → `curl https://jesusbonkor.github.io/Guitar-practice/` md5 로컬과 일치, headless 390px 실측 7/7 통과(`test-live.py`, `test-sequential.py`)
+- 3차 배포: 2026-12-08 07:10 KST · 커밋 `d42890b` "입장 화면(랜딩) 개편 · 선생님 시범 영상 직접 올리기(demo-videos Storage)"
+  - index.html 144,230 B, md5 `ced860c64c28b3394e7e7f8e8839cbc5`(로컬 = 배포판)
+  - `assemble.sh` 추가(조각 → index.html), `build/` 조각 파일·테스트 스크립트도 저장소에 함께 보관
+  - Supabase Storage 버킷 `demo-videos`(Public, 50MB) + anon 정책 4개(select/insert/update/delete) 신설
+  - headless 실측 390px·1440px 총 54항목 통과(로컬 35 + 예외 4 + 배포판 19, 업로드→재생→되돌리기→파일 삭제까지)
 
 ## 올린 파일 (mini-apps/guitar-practice/ 원본 그대로, md5 일치)
 | 파일 | 크기 |
 |---|---|
-| index.html | 89,496 B |
+| index.html | 144,230 B (3차 배포 시점) |
 | demo.m4a | 449,864 B |
 | demo-poster.jpg | 21,777 B |
 | demo-video.js | 599,868 B |
