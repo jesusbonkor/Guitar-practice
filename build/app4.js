@@ -353,31 +353,350 @@ function afterIdentity(){
 }
 
 
-/* 선생님: 학생 등록 해제 (두 번 눌러 확인) */
+/* ═══════════════ 선생님: 전학(반 옮기기) · 퇴학(내보내기) ═══════════════ */
+function classPrefixOf(c){ return 'c:' + c + ':'; }
+
+/* 'c:A:cnt:3:2026-12-08' → 3 (그 반의 학생 자리 번호). 학생 키가 아니면 -1 */
+function slotOfKey(prefix, key){
+  if (key.indexOf(prefix) !== 0) return -1;
+  var rest = key.slice(prefix.length), m;
+  m = /^(?:stu|cntTime|cnt|tick|eval):(\d+):/.exec(rest);
+  if (m) return parseInt(m[1], 10);
+  m = /^(?:audio|ameta):(\d+)$/.exec(rest);
+  if (m) return parseInt(m[1], 10);
+  return -1;
+}
+/* 같은 키를 다른 반·다른 자리로: c:A:cnt:3:… → c:B:cnt:5:… */
+function rekeyTo(srcPrefix, dstPrefix, key, from, to){
+  var rest = key.slice(srcPrefix.length);
+  var pat = new RegExp('^(stu|cntTime|cnt|tick|eval|audio|ameta):' + from + '(:|$)');
+  return dstPrefix + rest.replace(pat, function(all, head, tail){ return head + ':' + to + tail; });
+}
+
+/* 아직 서버로 못 보낸 입력·도장이 있으면 잠간 기다렸다가 진행 */
+function waitOutbox(cb, left){
+  if (!outbox.length){ cb(); return; }
+  if (!left){ cb(); return; }
+  setTimeout(function(){ waitOutbox(cb, left - 1); }, 160);
+}
+
+/* 그 반의 모든 키 이름 */
+function fetchClassKeys(c, cb){
+  var base = TABLE + '?select=key&key=like.' + encodeURIComponent(classPrefixOf(c) + '*') + '&order=key.asc&limit=1000';
+  var keys = [];
+  (function page(offset){
+    fetch(base + '&offset=' + offset, { headers: hdr(), cache:'no-store' })
+      .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function(batch){
+        for (var i = 0; i < batch.length; i++) keys.push(batch[i].key);
+        if (batch.length === 1000 && offset < 20000) page(offset + 1000);
+        else cb(null, keys);
+      })
+      .catch(function(e){ cb(e); });
+  })(0);
+}
+
+/* 그 반 그 자리의 값 있는 키 전부 (녹음 본문 포함) */
+function fetchSlotRows(c, i, cb){
+  var p = classPrefixOf(c);
+  var urls = ['stu:', 'cnt:', 'cntTime:', 'tick:', 'eval:'].map(function(h){
+    return TABLE + '?select=key,value&key=like.' + encodeURIComponent(p + h + i + ':*');
+  });
+  urls.push(TABLE + '?select=key,value&key=eq.' + encodeURIComponent(p + 'audio:' + i));
+  urls.push(TABLE + '?select=key,value&key=eq.' + encodeURIComponent(p + 'ameta:' + i));
+  var rows = [], at = 0;
+  (function next(){
+    if (at >= urls.length){ cb(null, rows); return; }
+    var u = urls[at++];
+    fetch(u, { headers: hdr(), cache:'no-store' })
+      .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function(list){ rows = rows.concat(list || []); next(); })
+      .catch(function(e){ cb(e); });
+  })();
+}
+
+/* 아직 올리지 못한 변경을 값에 겹쳐 둔다 (방금 넣은 이름·방금 찍은 도장) */
+function overlayPending(rows, c, i){
+  var p = classPrefixOf(c), byKey = {}, out = [];
+  for (var r = 0; r < rows.length; r++){
+    if (byKey[rows[r].key] === undefined){ byKey[rows[r].key] = out.length; out.push({ key: rows[r].key, value: rows[r].value }); }
+    else out[byKey[rows[r].key]].value = rows[r].value;
+  }
+  for (var o = 0; o < outbox.length; o++){
+    var op = outbox[o];
+    if (slotOfKey(p, op.key) !== i) continue;
+    if (op.op === 'set'){
+      if (byKey[op.key] === undefined){ byKey[op.key] = out.length; out.push({ key: op.key, value: op.value }); }
+      else out[byKey[op.key]].value = op.value;
+    } else if (byKey[op.key] !== undefined){
+      out[byKey[op.key]].value = null;
+    }
+  }
+  return out.filter(function(x){ return x.value !== null && x.value !== undefined; });
+}
+
+function upsertRows(rows, cb){
+  var CH = 80, at = 0;
+  (function next(){
+    if (at >= rows.length){ cb(null); return; }
+    var part = rows.slice(at, at + CH);
+    at += CH;
+    var now = new Date().toISOString();
+    fetch(TABLE + '?on_conflict=key', {
+      method:'POST',
+      headers: hdr({ 'Content-Type':'application/json', 'Prefer':'resolution=merge-duplicates,return=minimal' }),
+      body: JSON.stringify(part.map(function(r){ return { key: r.key, value: String(r.value), updated_at: now }; }))
+    }).then(function(res){
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      next();
+    }).catch(function(e){ cb(e); });
+  })();
+}
+
+function deleteKeys(keys, cb){
+  var CH = 40, at = 0;
+  (function next(){
+    if (at >= keys.length){ cb(null); return; }
+    var part = keys.slice(at, at + CH);
+    at += CH;
+    var list = '(' + part.map(function(k){ return '"' + k.replace(/"/g, '\\"') + '"'; }).join(',') + ')';
+    fetch(TABLE + '?key=in.' + encodeURIComponent(list), { method:'DELETE', headers: hdr() })
+      .then(function(res){
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        next();
+      }).catch(function(e){ cb(e); });
+  })();
+}
+
+/* 그 반에 등록된 자리 (자리번호 → 전화번호) */
+function fetchPhones(c, cb){
+  fetch(TABLE + '?select=key,value&key=like.' + encodeURIComponent(classPrefixOf(c) + 'stu:*:phone'),
+        { headers: hdr(), cache:'no-store' })
+    .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function(rows){
+      var map = {}, p = classPrefixOf(c);
+      for (var k = 0; k < rows.length; k++){
+        var i = slotOfKey(p, rows[k].key);
+        var ph = normPhone(rows[k].value);
+        if (i >= 0 && ph) map[i] = ph;
+      }
+      cb(null, map);
+    })
+    .catch(function(e){ cb(e); });
+}
+function emptyCountOf(map){
+  var n = 0;
+  for (var i = 0; i < PER; i++) if (!map[i]) n++;
+  return n;
+}
+function repaintBoard(){
+  layoutRoster();
+  paintWeekHeader();
+  paintAll();
+  placePractice();
+  paintWho();
+  if (monthOn) paintMonth();
+}
+
+/* ── 반 옮기기 시트 ── */
+var moveFor = -1, moveTo = '', moveBusy = false, moveOpen = false;
+var moveTrigger = null;
+var moveModal = $('moveModal');
+var moveList = $('moveList');
+var moveOk = $('moveOk');
+var moveNote = $('moveNote');
+
+function openMove(i){
+  if (!isTeacher() || moveBusy) return;
+  if (i < 0 || !cards[i] || !isReg(i)) return;
+  moveFor = i; moveTo = '';
+  moveTrigger = cards[i].moveBtn;
+  $('moveTitle').textContent = nameOf(i) + ' · 반 옮기기';
+  $('moveSub').textContent = '지금 ' + clsName() + ' ' + (i + 1) + '번 · 옮길 반을 골라 주세요';
+  moveNote.classList.remove('bad');
+  moveNote.textContent = '이름·전화번호·요일 도장·녹음·평가 기록이 그대로 함께 옮겨집니다.';
+  moveBusy = false;
+  paintMoveOk();
+  moveModal.hidden = false;
+  moveOpen = true;
+  renderMoveList();
+  setTimeout(function(){ try { $('moveClose').focus({ preventScroll: true }); } catch(e){} }, 50);
+}
+
+function renderMoveList(){
+  moveList.textContent = '';
+  CLASSES.forEach(function(c){
+    if (c === cls) return;
+    var b = el('button', 'mlcs');
+    b.type = 'button';
+    b.setAttribute('data-cls', c);
+    b.appendChild(el('span', 'mlcs-name', c + '반'));
+    var sub = el('span', 'mlcs-sub', '빈 자리 확인 중…');
+    b.appendChild(sub);
+    b.disabled = true;
+    b.addEventListener('click', function(){ if (!b.disabled) pickMoveClass(c); });
+    moveList.appendChild(b);
+    fetchPhones(c, function(err, map){
+      if (!moveOpen || !b.parentNode) return;
+      if (err){ sub.textContent = '확인하지 못했어요'; return; }
+      var n = emptyCountOf(map);
+      if (!n){
+        sub.textContent = '빈 자리 없음';
+        b.classList.add('full');
+        b.disabled = true;
+      } else {
+        sub.textContent = '빈 자리 ' + n + '개';
+        b.disabled = false;
+        if (moveTo === c) b.classList.add('on');
+      }
+    });
+  });
+}
+
+function pickMoveClass(c){
+  moveTo = c;
+  var kids = moveList.children;
+  for (var k = 0; k < kids.length; k++) kids[k].classList.toggle('on', kids[k].getAttribute('data-cls') === c);
+  moveNote.classList.remove('bad');
+  moveNote.textContent = nameOf(moveFor) + ' 학생을 ' + c + '반 첫 빈자리로 옮깁니다.';
+  paintMoveOk();
+}
+
+function paintMoveOk(){
+  moveOk.disabled = !moveTo || moveBusy;
+  moveOk.textContent = moveBusy ? '옮기는 중…' : '옮기기';
+}
+
+function closeMove(){
+  if (!moveOpen) return;
+  moveOpen = false;
+  moveFor = -1;
+  moveTo = '';
+  moveBusy = false;
+  moveModal.hidden = true;
+  paintMoveOk();
+  if (moveTrigger && !moveTrigger.hidden){ try { moveTrigger.focus({ preventScroll: true }); } catch(e){} }
+  moveTrigger = null;
+}
+
+function moveFail(msg){
+  moveBusy = false;
+  paintMoveOk();
+  moveNote.classList.add('bad');
+  moveNote.textContent = msg;
+}
+
+function doMove(){
+  if (!isTeacher() || moveBusy || moveFor < 0 || !moveTo) return;
+  var i = moveFor, to = moveTo, from = cls, nm = nameOf(i);
+  moveBusy = true;
+  paintMoveOk();
+  moveNote.classList.remove('bad');
+  moveNote.textContent = '옮기는 중… 잠시만 기다려 주세요.';
+
+  waitOutbox(function(){
+    fetchPhones(to, function(err, map){
+      if (err){ moveFail('옮길 반의 빈자리를 확인하지 못했어요. 잠시 뒤 다시 해 주세요.'); return; }
+      var slot = -1;
+      for (var k = 0; k < PER; k++){ if (!map[k]){ slot = k; break; } }
+      if (slot < 0){ moveFail(to + '반에 빈 자리가 없어요. 다른 반을 골라 주세요.'); return; }
+
+      fetchSlotRows(from, i, function(err2, rows){
+        if (err2){ moveFail('학생 기록을 불러오지 못했어요. 잠시 뒤 다시 해 주세요.'); return; }
+        var src = overlayPending(rows || [], from, i);
+        if (!src.length){ moveFail('옮길 기록을 찾지 못했어요. 새로고침한 뒤 다시 해 보세요.'); return; }
+
+        var srcPrefix = classPrefixOf(from), dstPrefix = classPrefixOf(to);
+        var dst = src.map(function(r){ return { key: rekeyTo(srcPrefix, dstPrefix, r.key, i, slot), value: r.value }; });
+        var srcKeys = src.map(function(r){ return r.key; });
+        moving = true;
+        upsertRows(dst, function(err3){
+          if (err3){
+            moving = false;
+            moveFail('옮겨 담지 못했어요 (' + err3.message + '). 잠시 뒤 다시 해 주세요.');
+            return;
+          }
+          /* 새 반에 다 들어간 것을 확인한 뒤에만 원래 반 기록을 지운다 */
+          fetchClassKeys(to, function(errV, dstKeys){
+            var have = {}, miss = 0;
+            for (var k2 = 0; k2 < (dstKeys || []).length; k2++) have[dstKeys[k2]] = true;
+            for (var d2 = 0; d2 < dst.length; d2++) if (!have[dst[d2].key]) miss++;
+            if (errV || miss){
+              moving = false;
+              moveFail('옮겨 담은 것이 확인되지 않아 원래 반 기록은 그대로 두었어요. 잠시 뒤 다시 해 주세요.' +
+                       (miss ? ' (' + miss + '개 확인 안 됨)' : ''));
+              return;
+            }
+            deleteKeys(srcKeys, function(err4){
+              moving = false;
+              for (var s = 0; s < srcKeys.length; s++){ delete memStore[srcKeys[s]]; delete kvMeta[srcKeys[s]]; }
+              if (err4){
+                closeMove();
+                fullLoad().then(repaintBoard);
+                toast('새 반에는 옮겼지만 원래 반 기록을 지우지 못했어요. 새로고침해 확인해 주세요.', 5200);
+                return;
+              }
+              closeMove();
+              fullLoad().then(repaintBoard);
+              toast(nm + ' 학생을 ' + to + '반으로 옮겼어요.', 4000);
+            });
+          });
+        });
+      });
+    });
+  }, 40);
+}
+
+/* ── 퇴학(내보내기): 두 번 눌러 확인, 그 자리의 기록을 모두 지운다 ── */
 function resetRegistration(i){
-  if (!isTeacher()) return;
+  if (!isTeacher() || moving) return;
   var c = cards[i];
   if (!c) return;
+  var label = '퇴학(내보내기)';
   if (!c.resetBtn._armed){
     c.resetBtn._armed = true;
-    c.resetBtn.textContent = '한 번 더 누르면 해제';
+    c.resetBtn.classList.add('warn');
+    c.resetBtn.textContent = '정말 내보낼까요?';
     clearTimeout(c.resetBtn._t);
     c.resetBtn._t = setTimeout(function(){
       c.resetBtn._armed = false;
-      c.resetBtn.textContent = '등록 해제';
+      c.resetBtn.classList.remove('warn');
+      c.resetBtn.textContent = label;
     }, 4000);
     return;
   }
   clearTimeout(c.resetBtn._t);
   c.resetBtn._armed = false;
-  c.resetBtn.textContent = '등록 해제';
-  var nm = nameOf(i);
-  store.del(phoneKey(i));
-  toast(nm + ' 님의 등록을 해제했어요. 학생이 다시 등록할 수 있습니다.', 3400);
-  layoutRoster();
-  paintAll();
-  placePractice();
-  if (monthOn) paintMonth();
+  c.resetBtn.classList.remove('warn');
+  c.resetBtn.textContent = label;
+
+  var nm = nameOf(i), p = classPrefixOf(cls);
+  /* 입력 중이던 저장 예약도 멈춘다 */
+  Object.keys(saveTimers).forEach(function(k){
+    if (slotOfKey(p, k) === i){ clearTimeout(saveTimers[k]); delete saveTimers[k]; }
+  });
+  moving = true;
+  waitOutbox(function(){
+    fetchClassKeys(cls, function(err, keys){
+      if (err){
+        moving = false;
+        toast('기록을 지우지 못했어요. 잠시 뒤 다시 해 주세요.', 4400);
+        return;
+      }
+      var mine = keys.filter(function(k){ return slotOfKey(p, k) === i; });
+      deleteKeys(mine, function(err2){
+        moving = false;
+        for (var k = 0; k < mine.length; k++){ delete memStore[mine[k]]; delete kvMeta[mine[k]]; }
+        if (err2){
+          fullLoad().then(repaintBoard);
+          toast('일부 기록을 지우지 못했어요. 새로고침해 확인해 주세요.', 5000);
+          return;
+        }
+        fullLoad().then(repaintBoard);
+        toast(nm + ' 학생을 내보냈어요. 이름·도장·녹음·평가까지 모두 지웠습니다.', 4600);
+      });
+    });
+  }, 40);
 }
 
 /* ═══════════════ 반 · 보기 전환 · 시작 ═══════════════ */
@@ -411,6 +730,7 @@ function paintClassBar(){
 }
 function setClass(c){
   if (CLASSES.indexOf(c) < 0 || c === cls) return;
+  resetDemoView();
   useClass(c);
   if (isTeacher()){
     fullLoad().then(function(){
@@ -426,6 +746,16 @@ function setClass(c){
   }
   /* 학생은 다른 반으로 옮기면 다시 들어와야 한다 */
   leaveToLanding();
+}
+
+/* 반을 바꾸면 이전 반의 영상은 바로 닫는다 */
+function resetDemoView(){
+  videoOpen = false;
+  demoPos = 0;
+  demoPlaying = false;
+  demoFormOpen = false;
+  videoFormOpen = false;
+  if (demoVid){ try { demoVid.pause(); } catch(e){} demoVid = null; }
 }
 
 function setView(v){
@@ -500,6 +830,7 @@ function boot(){
       paintDemo();
       if (monthOn) paintMonth();
       if (identity()) showSheet(); else showLanding('home');
+      try { document.documentElement.setAttribute('data-boot', 'ready'); } catch(e){}
     })
     .catch(function(err){ try { console.error('boot', err); } catch(e){} });
 
@@ -534,6 +865,15 @@ function repaintAfterSync(){
 
 /* 이벤트 단단 */
 $('changeMe').addEventListener('click', leaveToLanding);
+
+/* ── 반 옮기기 시트 ── */
+moveOk.addEventListener('click', doMove);
+$('moveCancel').addEventListener('click', closeMove);
+$('moveClose').addEventListener('click', closeMove);
+moveModal.addEventListener('click', function(ev){ if (ev.target === moveModal) closeMove(); });
+document.addEventListener('keydown', function(ev){
+  if (ev.key === 'Escape' && !moveModal.hidden){ ev.preventDefault(); closeMove(); }
+});
 
 /* ── 입장 화면 ── */
 $('lGoReg').addEventListener('click', startLandReg);

@@ -459,6 +459,7 @@ var demoVid = null;
 var demoPos = 0;
 var demoPlaying = false;
 var DEMO_META = '1과 연습 1-1 · 한 박씩 고르게 · 0:29';
+var DEMO_DEFAULT_CLS = 'A';   /* 기본 영상(demo.m4a)은 A반에만 */
 var DEMO_BUCKET = 'demo-videos';
 var DEMO_MAX_BYTES = 50 * 1024 * 1024;
 var DEMO_MAX_LABEL = '50MB';
@@ -476,13 +477,26 @@ function paintDemo(isTap){
   }
   demoBody.textContent = '';
 
+  var eyebrow = $('demoEyebrow');
+  if (eyebrow) eyebrow.textContent = '이번 주 시범 연주 · ' + clsName();
+
   var savedUrl = demoGet('demo:url');
   var savedTitle = demoGet('demo:title');
   var vidUrl = demoGet('demo:videoUrl');
   var vidTitle = demoGet('demo:videoTitle');
   var hasOwn = isHttp(vidUrl);
-  var metaText = (hasOwn && vidTitle) ? vidTitle : DEMO_META;
+  var noVideo = !hasOwn && cls !== DEMO_DEFAULT_CLS;   /* B·C반은 올린 영상만 */
+  if (noVideo) videoOpen = false;
+  var metaText = hasOwn ? (vidTitle || '올린 영상') : DEMO_META;
 
+  if (noVideo){
+    var none = el('div', 'demo-empty');
+    none.appendChild(el('p', 'demo-empty-main', '아직 ' + clsName() + ' 시범 연주 영상이 올라오지 않았어요.'));
+    none.appendChild(el('p', 'demo-empty-sub', isTeacher()
+      ? '‘🎬 ' + clsName() + ' 영상 올리기’ 버튼으로 영상을 올려 주세요.'
+      : '선생님이 영상을 올리면 여기에서 볼 수 있어요.'));
+    demoBody.appendChild(none);
+  } else {
   var card = el('button', 'demo-play');
   card.type = 'button';
   card.setAttribute('aria-expanded', videoOpen ? 'true' : 'false');
@@ -505,6 +519,7 @@ function paintDemo(isTap){
     }
   });
   demoBody.appendChild(card);
+  }
 
   if (videoOpen){
     var stage = el('div', 'demo-stage');
@@ -568,7 +583,7 @@ function paintDemo(isTap){
     demoBody.appendChild(a);
   }
   if (demoVidBtn){
-    demoVidBtn.textContent = videoFormOpen ? '닫기' : '🎬 영상 올리기';
+    demoVidBtn.textContent = videoFormOpen ? '닫기' : ('🎬 ' + clsName() + ' 영상 올리기');
     demoVidBtn.setAttribute('aria-expanded', videoFormOpen ? 'true' : 'false');
     demoVidBtn.hidden = !isTeacher();
   }

@@ -111,7 +111,7 @@
 
       <section class="demo" aria-label="이번 주 시범 연주">
         <div class="demo-head">
-          <p class="demo-eyebrow">이번 주 시범 연주</p>
+          <p class="demo-eyebrow" id="demoEyebrow">이번 주 시범 연주</p>
           <button type="button" class="demo-ext vid" id="demoVid" aria-expanded="false" hidden>🎬 영상 올리기</button>
           <button type="button" class="demo-ext" id="demoExt" aria-expanded="false" hidden>외부 링크</button>
         </div>
@@ -184,6 +184,26 @@
     <div class="ebtns">
       <button type="button" class="ebtn" id="evalCancel">닫기</button>
       <button type="button" class="ebtn primary" id="evalSave">저장</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="moveModal" hidden role="dialog" aria-modal="true" aria-labelledby="moveTitle">
+  <div class="esheet">
+    <div class="grab" aria-hidden="true"></div>
+    <div class="ehead">
+      <div style="min-width:0">
+        <p class="eeyebrow">반 옮기기 · 전학</p>
+        <h2 id="moveTitle">학생</h2>
+        <p class="esub" id="moveSub"></p>
+      </div>
+      <button type="button" class="ex" id="moveClose" aria-label="닫기">✕</button>
+    </div>
+    <div class="mlist" id="moveList" role="group" aria-label="옮길 반"></div>
+    <p class="mnote" id="moveNote" aria-live="polite">이름·전화번호·요일 도장·녹음·평가 기록이 그대로 함께 옮겨집니다.</p>
+    <div class="ebtns">
+      <button type="button" class="ebtn" id="moveCancel">닫기</button>
+      <button type="button" class="ebtn primary" id="moveOk" disabled>옮기기</button>
     </div>
   </div>
 </div>

@@ -77,6 +77,7 @@ var kvMeta = {};        /* key -> updated_at  (녹음 변경 감지) */
 var loadedOnce = false;
 var loadedCls = '';      /* fullLoad 로 마지막에 읽어 둔 반 */
 var syncing = false;
+var moving = false;     /* 반 옮기기·내보내기 작업 중 (폴링 잠시 멈춤) */
 var outbox = [];        /* {op:'set'|'del', key, value} */
 var sending = false;
 var retryTimer = null;
@@ -152,7 +153,7 @@ function setSync(state){
 
 /* 전체 읽기: 고른 반의 모든 키(녹음 본문 제외) + 녹음 정보 */
 function fullLoad(){
-  if (syncing) return Promise.resolve(false);
+  if (syncing || moving) return Promise.resolve(false);
   syncing = true;
   setSync('loading');
   var changed = false;
@@ -225,7 +226,7 @@ function loadAudioMeta(changed){
 
 /* 짧은 폴: 바뀐 것만 */
 function pollOnce(rerender){
-  if (syncing) return;
+  if (syncing || moving) return;
   pollTick++;
   if (!loadedOnce || pollTick % FULL_EVERY === 0){ fullLoad().then(function(ch){ if (ch && rerender) rerender(); }); return; }
   syncing = true;

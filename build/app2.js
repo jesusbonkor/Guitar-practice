@@ -91,16 +91,22 @@ function buildCard(i){
   evalBtn.className = 'eval-btn';
   evalBtn.textContent = '평가 도장 찍기';
   evalBtn.addEventListener('click', function(){ openEval(i); });
+  var moveBtn = document.createElement('button');
+  moveBtn.type = 'button';
+  moveBtn.className = 'move-btn';
+  moveBtn.textContent = '반 옮기기';
+  moveBtn.addEventListener('click', function(){ openMove(i); });
   var phoneRow = el('span', 'phone-row');
   var phoneTx = el('b', '', '');
   var resetBtn = document.createElement('button');
   resetBtn.type = 'button';
   resetBtn.className = 'phone-reset';
-  resetBtn.textContent = '등록 해제';
+  resetBtn.textContent = '퇴학(내보내기)';
   resetBtn.addEventListener('click', function(){ resetRegistration(i); });
   phoneRow.appendChild(phoneTx);
   phoneRow.appendChild(resetBtn);
   trow.appendChild(evalBtn);
+  trow.appendChild(moveBtn);
   trow.appendChild(phoneRow);
 
   /* 과제 */
@@ -234,7 +240,7 @@ function buildCard(i){
     when: when, size: size, msg: msg, durTotal: 0, msgTimer: null,
     mark: mark, markId: '',
     memo: memo, memoTx: memoTx,
-    trow: trow, evalBtn: evalBtn, phoneRow: phoneRow, phoneTx: phoneTx, resetBtn: resetBtn,
+    trow: trow, evalBtn: evalBtn, moveBtn: moveBtn, phoneRow: phoneRow, phoneTx: phoneTx, resetBtn: resetBtn,
     recBtn: recBtn, recNote: emptyNote, again: again, delBtn: delBtn, audioSrc: ''
   };
 
@@ -345,6 +351,7 @@ function paintCard(i){
     var ph = phoneOf(i);
     c.phoneTx.textContent = ph ? maskPhone(ph) : '미등록';
     c.resetBtn.hidden = !ph;
+    c.moveBtn.hidden = !ph;
     var b = badgeById(store.get(evalBadgeKey(i, weekKeys[0])) || '');
     c.evalBtn.textContent = b ? '도장 바꾸기' : '평가 도장 찍기';
     c.evalBtn.classList.toggle('set', !!b);
@@ -498,6 +505,7 @@ function buildPractice(){
 
   pracEl.appendChild(top);
   pracEl.appendChild(pracRow);
+  pracEl.appendChild(buildRoll());
   pracEl.appendChild(pracHint);
 
   pracGoalIn.addEventListener('input', function(){
@@ -538,6 +546,195 @@ function buildPracStamps(){
     })(k);
   }
 }
+
+/* ═══════════════ 쇠공 굴리기 (오늘 연습 진행 무대) ═══════════════ */
+var SVGNS = 'http://www.w3.org/2000/svg';
+var ROLL_W = 322, ROLL_H = 76;
+var ROLL_X0 = 48, ROLL_X1 = 278;     /* 출발선 · 정상 */
+var ROLL_R = 12.5;                    /* 쇠공 반지름 */
+var ROLL_HIP = -19, ROLL_HIPY = -10.5;
+var ROLL_MS = 1100;                   /* 한 단계 굴러가는 시간 */
+var roll = { el:null, svg:null, g:null, spin:null, legs:[], marks:null, sparks:null,
+             goal:0, pos:0, anim:null, raf:0, phase:0, done:false, ready:false };
+
+function svnode(tag, attrs, parent){
+  var n = document.createElementNS(SVGNS, tag);
+  if (attrs) for (var k in attrs) n.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(n);
+  return n;
+}
+function rollGroundY(x){ return 61 - (x - ROLL_X0) / (ROLL_X1 - ROLL_X0) * 14; }
+function rollXAt(p){
+  var g = roll.goal > 0 ? roll.goal : 1;
+  p = Math.max(0, Math.min(g, p));
+  return ROLL_X0 + (ROLL_X1 - ROLL_X0) * p / g;
+}
+function rollTrack(a, b){
+  return 'M ' + a + ' ' + rollGroundY(a).toFixed(1) + ' L ' + b + ' ' + rollGroundY(b).toFixed(1);
+}
+function starPath(cx, cy, r){
+  var pts = [];
+  for (var i = 0; i < 10; i++){
+    var a = -Math.PI / 2 + i * Math.PI / 5;
+    var rr = (i % 2) ? r * 0.44 : r;
+    pts.push((cx + Math.cos(a) * rr).toFixed(1) + ',' + (cy + Math.sin(a) * rr).toFixed(1));
+  }
+  return 'M ' + pts.join(' L ') + ' Z';
+}
+
+function buildRoll(){
+  var wrap = el('div', 'roll');
+  var svg = svnode('svg', {
+    viewBox: '0 0 ' + ROLL_W + ' ' + ROLL_H, 'class': 'roll-svg',
+    preserveAspectRatio: 'xMidYMid meet', 'aria-hidden': 'true', focusable: 'false'
+  });
+  var defs = svnode('defs', null, svg);
+  var rock = svnode('linearGradient', { id:'rollRockG', x1:'0', y1:'0', x2:'0.75', y2:'1' }, defs);
+  svnode('stop', { offset:'0%', 'stop-color':'#c6cfd8' }, rock);
+  svnode('stop', { offset:'30%', 'stop-color':'#8d97a5' }, rock);
+  svnode('stop', { offset:'64%', 'stop-color':'#4d5765' }, rock);
+  svnode('stop', { offset:'100%', 'stop-color':'#252b33' }, rock);
+  var gloss = svnode('radialGradient', { id:'rollGlossG', cx:'0.33', cy:'0.24', r:'0.5' }, defs);
+  svnode('stop', { offset:'0%', 'stop-color':'#ffffff', 'stop-opacity':'.72' }, gloss);
+  svnode('stop', { offset:'100%', 'stop-color':'#ffffff', 'stop-opacity':'0' }, gloss);
+  var hill = svnode('linearGradient', { id:'rollHillG', x1:'0', y1:'0', x2:'0', y2:'1' }, defs);
+  svnode('stop', { offset:'0%', 'stop-color':'#1d2942', 'stop-opacity':'.075' }, hill);
+  svnode('stop', { offset:'100%', 'stop-color':'#1d2942', 'stop-opacity':'0' }, hill);
+
+  /* 비탈길 */
+  svnode('path', { d: rollTrack(16, ROLL_W - 22) + ' L ' + (ROLL_W - 22) + ' ' + ROLL_H + ' L 16 ' + ROLL_H + ' Z',
+                   fill:'url(#rollHillG)' }, svg);
+  svnode('path', { d: rollTrack(16, ROLL_W - 22), 'class':'roll-road-bed' }, svg);
+  svnode('path', { d: rollTrack(16, ROLL_W - 22), 'class':'roll-road' }, svg);
+
+  /* 출발선 */
+  var sx = ROLL_X0 - 17, sy = rollGroundY(sx);
+  svnode('path', { d:'M ' + sx + ' ' + (sy + 1).toFixed(1) + ' L ' + sx + ' ' + (sy - 14).toFixed(1), 'class':'roll-start' }, svg);
+  svnode('circle', { cx: sx, cy: (sy + 1.4).toFixed(1), r:'1.8', 'class':'roll-start-dot' }, svg);
+
+  roll.marks = svnode('g', null, svg);
+  roll.sparks = svnode('g', { 'class':'roll-sparks' }, svg);
+  [[248,19,4.6],[258,9,3.8],[267,26,4.2],[282,14,5],[291,27,3.6],[303,20,4]].forEach(function(p, k){
+    var st = svnode('path', { d: starPath(p[0], p[1], p[2]), 'class':'roll-spark' }, roll.sparks);
+    st.style.animationDelay = (k * 0.13).toFixed(2) + 's';
+  });
+
+  /* 사람 + 쇠공 */
+  var g = svnode('g', { 'class':'roll-team' }, svg);
+  svnode('ellipse', { cx:'-7', cy:'1.2', rx:'17', ry:'2.5', 'class':'roll-shadow' }, g);
+
+  var person = svnode('g', { 'class':'roll-person' }, g);
+  roll.legs = [];
+  var l0 = svnode('line', { x1: ROLL_HIP, y1: ROLL_HIPY, x2: ROLL_HIP - 2.4, y2: -0.4, 'class':'roll-leg' }, person);
+  var l1 = svnode('line', { x1: ROLL_HIP, y1: ROLL_HIPY, x2: ROLL_HIP + 2.4, y2: -0.4, 'class':'roll-leg' }, person);
+  roll.legs = [l0, l1];
+  svnode('rect', { x: ROLL_HIP - 2.6, y: -22.2, width:'5.2', height:'13.2', rx:'2.6', 'class':'roll-body' }, person);
+  svnode('circle', { cx: ROLL_HIP, cy: -25.4, r:'3.7', 'class':'roll-head' }, person);
+  svnode('path', { d:'M ' + (ROLL_HIP + 1) + ' -18.6 C ' + (ROLL_HIP + 6) + ' -17.6, -12 -16.4, -8.6 -14.6', 'class':'roll-arm' }, person);
+  svnode('path', { d:'M ' + (ROLL_HIP + 1) + ' -16.2 C ' + (ROLL_HIP + 6) + ' -15.2, -12 -14, -7.8 -12.2', 'class':'roll-arm' }, person);
+
+  var spin = svnode('g', { 'class':'roll-rock-g' }, g);
+  svnode('circle', { cx:'0', cy: -ROLL_R, r: ROLL_R, fill:'url(#rollRockG)', 'class':'roll-rock' }, spin);
+  svnode('circle', { cx:'0', cy: -ROLL_R, r: ROLL_R, fill:'url(#rollGlossG)' }, spin);
+  svnode('circle', { cx:'-4.2', cy: -ROLL_R - 4.8, r:'1.5', 'class':'roll-bolt' }, spin);
+  svnode('circle', { cx:'4.8', cy: -ROLL_R + 3.4, r:'1.5', 'class':'roll-bolt' }, spin);
+  svnode('circle', { cx:'-2', cy: -ROLL_R + 6.6, r:'1.15', 'class':'roll-bolt' }, spin);
+  svnode('path', { d:'M ' + (-ROLL_R + 2) + ' ' + (-ROLL_R - 6.4) + ' q 6 -3.2 11 -1', 'class':'roll-seam' }, spin);
+  svnode('path', { d:'M ' + (-ROLL_R + 2.6) + ' ' + (-ROLL_R + 7.4) + ' q 7 2.6 12 -0.6', 'class':'roll-seam' }, spin);
+
+  roll.svg = svg; roll.g = g; roll.spin = spin;
+  wrap.appendChild(svg);
+  roll.el = wrap;
+  return wrap;
+}
+
+function drawRollMarks(){
+  var m = roll.marks;
+  if (!m) return;
+  m.textContent = '';
+  var g = roll.goal;
+  for (var k = 1; k <= g; k++){
+    var at = rollXAt(k);
+    var last = (k === g);
+    /* 깃발은 서는 자리(공 앞)를 피해 오른쪽에 세운다 */
+    var x = at + (last ? 22 : 17);
+    var y = rollGroundY(x);
+    var poleH = last ? 24 : 16;
+    var top = y - poleH;
+    svnode('line', { x1: x, y1: y - 1, x2: x, y2: top, 'class':'roll-pole' }, m);
+    if (last){
+      svnode('ellipse', { cx: x, cy: y, rx:'6.5', ry:'1.7', 'class':'roll-summit' }, m);
+      svnode('path', { d:'M ' + x + ' ' + top + ' l 14 4.2 l -14 4.2 z', 'class':'roll-flag goal' }, m);
+      var st = svnode('text', { x: (x + 5.4).toFixed(1), y: (top + 6.2).toFixed(1), 'class':'roll-goal-star' }, m);
+      st.textContent = '★';
+    } else {
+      svnode('path', { d:'M ' + x + ' ' + top + ' l 9.4 2.7 l -9.4 2.7 z', 'class':'roll-flag' }, m);
+      var tx = svnode('text', { x: x.toFixed(1), y: (top - 3).toFixed(1), 'class':'roll-markno' }, m);
+      tx.textContent = String(k);
+    }
+  }
+}
+
+function placeRoll(p, walking){
+  if (!roll.g) return;
+  var gx = rollXAt(p), gy = rollGroundY(gx);
+  roll.g.setAttribute('transform', 'translate(' + gx.toFixed(1) + ',' + gy.toFixed(1) + ')');
+  var ang = ((gx - ROLL_X0) / ROLL_R) * (180 / Math.PI);
+  roll.spin.setAttribute('transform', 'rotate(' + ang.toFixed(1) + ',0,' + (-ROLL_R) + ')');
+  var sw = walking ? Math.sin(roll.phase) * 3.3 : 0;
+  if (roll.legs[0]){
+    roll.legs[0].setAttribute('x2', (ROLL_HIP - 2.2 - sw).toFixed(2));
+    roll.legs[1].setAttribute('x2', (ROLL_HIP + 2.2 + sw).toFixed(2));
+  }
+  var done = (roll.goal > 0 && p >= roll.goal - 0.001);
+  if (done !== roll.done){
+    roll.done = done;
+    if (roll.el) roll.el.classList.toggle('done', done);
+  }
+}
+
+function syncRoll(n, goal){
+  if (!roll.svg) return;
+  if (!roll.ready || roll.goal !== goal){
+    /* 처음 그리거나 목표 횟수가 바뀔 때는 애니메이션 없이 그 자리에 */
+    roll.goal = goal;
+    drawRollMarks();
+    roll.pos = n;
+    placeRoll(n, false);
+    roll.ready = true;
+    return;
+  }
+  if (roll.anim){ if (roll.anim.to !== n) startRoll(n); return; }
+  if (Math.abs(roll.pos - n) > 0.002) startRoll(n);
+}
+
+function startRoll(to){
+  to = Math.max(0, Math.min(roll.goal, to));
+  if (Math.abs(roll.pos - to) < 0.002){ placeRoll(to, false); return; }
+  var still = false;
+  try { still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch(e){}
+  if (still){ roll.pos = to; placeRoll(to, false); return; }
+  roll.anim = { from: roll.pos, to: to, t0: (window.performance && performance.now ? performance.now() : Date.now()) };
+  if (!roll.raf) roll.raf = requestAnimationFrame(rollFrame);
+}
+
+function rollFrame(now){
+  var a = roll.anim;
+  if (!a){ roll.raf = 0; return; }
+  var t = Math.min(1, (now - a.t0) / ROLL_MS);
+  var e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  var p = a.from + (a.to - a.from) * e;
+  var d = Math.abs(p - roll.pos);
+  roll.phase += d * 2.1;
+  roll.pos = p;
+  placeRoll(p, d > 0.0008);
+  if (t < 1){ roll.raf = requestAnimationFrame(rollFrame); }
+  else {
+    roll.pos = a.to; roll.anim = null; roll.raf = 0; roll.phase = 0;
+    placeRoll(a.to, false);
+  }
+}
+
 function placePractice(){
   if (!pracEl) return;
   if (pracEl.parentNode) pracEl.parentNode.removeChild(pracEl);
@@ -584,6 +781,7 @@ function paintPractice(){
     pracLockLine.hidden = true;
     pracLockLine.textContent = '';
   }
+  syncRoll(n, goal);
 }
 function storeCnt(i, date, n){
   n = Math.max(0, Math.min(99, Math.floor(n)));

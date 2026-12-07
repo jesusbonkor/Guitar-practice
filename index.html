@@ -853,6 +853,70 @@
     background:var(--stamp-soft);color:var(--stamp);font-size:9.5px;font-weight:800;
     vertical-align:1px;
   }
+
+  /* ───────── 반별 시범 연주: 아직 영상 없음 ───────── */
+  .demo-empty{
+    margin-top:9px;padding:12px 12px;border-radius:12px;
+    border:1.5px dashed var(--rule-2);background:var(--card-2);text-align:center;
+  }
+  .demo-empty-main{margin:0;font-size:12.5px;font-weight:800;line-height:1.45;color:var(--ink-2);word-break:keep-all}
+  .demo-empty-sub{margin:5px 0 0;font-size:11px;font-weight:700;line-height:1.45;color:var(--ink-3);word-break:keep-all}
+
+  /* ───────── 쇠공 굴리기 (오늘 연습 진행 무대) ───────── */
+  .roll{margin:6px 0 0}
+  .roll-svg{display:block;width:100%;height:76px;overflow:visible}
+  .roll-road-bed{stroke:var(--rule);stroke-width:7;fill:none;stroke-linecap:round}
+  .roll-road{stroke:var(--rule-2);stroke-width:1.4;fill:none;stroke-linecap:round;stroke-dasharray:2.2 4.4;opacity:.85}
+  .roll-start{stroke:var(--stamp-2);stroke-width:1.6;stroke-linecap:round;stroke-dasharray:2.4 2.4;opacity:.8}
+  .roll-start-dot{fill:var(--stamp-2);opacity:.85}
+  .roll-pole{stroke:var(--ink-3);stroke-width:1.3;stroke-linecap:round;opacity:.9}
+  .roll-flag{fill:var(--stamp-2);opacity:.9}
+  .roll-flag.goal{fill:var(--stamp)}
+  .roll-goal-star{font-size:6.2px;fill:#fff;text-anchor:middle;font-weight:700}
+  .roll-markno{font-size:6.6px;font-weight:800;fill:var(--ink-3);text-anchor:middle}
+  .roll-summit{fill:var(--rule-2);opacity:.55}
+  .roll-shadow{fill:rgba(29,41,66,.2)}
+  .roll-head,.roll-body{fill:var(--ink)}
+  .roll-leg{stroke:var(--ink);stroke-width:2.1;stroke-linecap:round}
+  .roll-arm{stroke:var(--ink-2);stroke-width:1.8;fill:none;stroke-linecap:round}
+  .roll-rock{stroke:rgba(20,26,36,.55);stroke-width:.8}
+  .roll-bolt{fill:#1b2027;opacity:.5}
+  .roll-seam{stroke:#1b2027;stroke-width:.8;fill:none;opacity:.32}
+  .roll-spark{fill:var(--stamp-2);opacity:0;transform-box:fill-box;transform-origin:center}
+  .roll.done .roll-spark{animation:rollSpark 1.7s ease-in-out infinite}
+  .roll.done .roll-flag.goal{animation:rollFlag .85s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:left center}
+  @keyframes rollSpark{
+    0%,100%{opacity:0;transform:scale(.45) rotate(0)}
+    45%{opacity:.95;transform:scale(1.05) rotate(22deg)}
+  }
+  @keyframes rollFlag{from{transform:rotate(-7deg)}to{transform:rotate(6deg)}}
+  @media (prefers-color-scheme:dark){
+    .roll-shadow{fill:rgba(0,0,0,.42)}
+  }
+
+  /* ───────── 선생님: 반 옮기기 시트 ───────── */
+  .move-btn{
+    min-height:36px;padding:0 11px;border-radius:10px;font-family:inherit;
+    border:1.5px solid var(--rule-2);background:var(--card-2);color:var(--ink-2);
+    font-size:12.5px;font-weight:800;cursor:pointer;
+  }
+  .move-btn:active{background:var(--field)}
+  .phone-reset.warn{color:var(--stamp);border-color:var(--stamp);background:var(--stamp-soft)}
+  .mlist{display:grid;gap:8px;margin-top:13px}
+  .mlcs{
+    display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:7px 13px;
+    text-align:left;border:1.5px solid var(--rule-2);border-radius:13px;
+    background:var(--card);color:var(--ink);font-family:inherit;
+  }
+  .mlcs-name{flex:none;font-family:var(--f-title);font-size:17px;font-weight:700;letter-spacing:-.01em}
+  .mlcs-sub{margin-left:auto;font-size:11.5px;font-weight:800;color:var(--ink-3);white-space:nowrap}
+  .mlcs.on{border-color:var(--stamp);background:var(--stamp-soft);box-shadow:inset 0 0 0 1px var(--stamp-soft)}
+  .mlcs.on .mlcs-sub{color:var(--stamp)}
+  .mlcs.full{opacity:.5}
+  .mlcs.full .mlcs-sub{color:var(--stamp)}
+  .mlcs:disabled{cursor:default}
+  .mnote{margin:10px 0 0;font-size:11.5px;line-height:1.5;color:var(--ink-3);word-break:keep-all}
+  .mnote.bad{color:var(--stamp);font-weight:800}
 </style>
 </head>
 <body>
@@ -966,7 +1030,7 @@
 
       <section class="demo" aria-label="이번 주 시범 연주">
         <div class="demo-head">
-          <p class="demo-eyebrow">이번 주 시범 연주</p>
+          <p class="demo-eyebrow" id="demoEyebrow">이번 주 시범 연주</p>
           <button type="button" class="demo-ext vid" id="demoVid" aria-expanded="false" hidden>🎬 영상 올리기</button>
           <button type="button" class="demo-ext" id="demoExt" aria-expanded="false" hidden>외부 링크</button>
         </div>
@@ -1039,6 +1103,26 @@
     <div class="ebtns">
       <button type="button" class="ebtn" id="evalCancel">닫기</button>
       <button type="button" class="ebtn primary" id="evalSave">저장</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="moveModal" hidden role="dialog" aria-modal="true" aria-labelledby="moveTitle">
+  <div class="esheet">
+    <div class="grab" aria-hidden="true"></div>
+    <div class="ehead">
+      <div style="min-width:0">
+        <p class="eeyebrow">반 옮기기 · 전학</p>
+        <h2 id="moveTitle">학생</h2>
+        <p class="esub" id="moveSub"></p>
+      </div>
+      <button type="button" class="ex" id="moveClose" aria-label="닫기">✕</button>
+    </div>
+    <div class="mlist" id="moveList" role="group" aria-label="옮길 반"></div>
+    <p class="mnote" id="moveNote" aria-live="polite">이름·전화번호·요일 도장·녹음·평가 기록이 그대로 함께 옮겨집니다.</p>
+    <div class="ebtns">
+      <button type="button" class="ebtn" id="moveCancel">닫기</button>
+      <button type="button" class="ebtn primary" id="moveOk" disabled>옮기기</button>
     </div>
   </div>
 </div>
@@ -1140,6 +1224,7 @@ var kvMeta = {};        /* key -> updated_at  (녹음 변경 감지) */
 var loadedOnce = false;
 var loadedCls = '';      /* fullLoad 로 마지막에 읽어 둔 반 */
 var syncing = false;
+var moving = false;     /* 반 옮기기·내보내기 작업 중 (폴링 잠시 멈춤) */
 var outbox = [];        /* {op:'set'|'del', key, value} */
 var sending = false;
 var retryTimer = null;
@@ -1215,7 +1300,7 @@ function setSync(state){
 
 /* 전체 읽기: 고른 반의 모든 키(녹음 본문 제외) + 녹음 정보 */
 function fullLoad(){
-  if (syncing) return Promise.resolve(false);
+  if (syncing || moving) return Promise.resolve(false);
   syncing = true;
   setSync('loading');
   var changed = false;
@@ -1288,7 +1373,7 @@ function loadAudioMeta(changed){
 
 /* 짧은 폴: 바뀐 것만 */
 function pollOnce(rerender){
-  if (syncing) return;
+  if (syncing || moving) return;
   pollTick++;
   if (!loadedOnce || pollTick % FULL_EVERY === 0){ fullLoad().then(function(ch){ if (ch && rerender) rerender(); }); return; }
   syncing = true;
@@ -1605,16 +1690,22 @@ function buildCard(i){
   evalBtn.className = 'eval-btn';
   evalBtn.textContent = '평가 도장 찍기';
   evalBtn.addEventListener('click', function(){ openEval(i); });
+  var moveBtn = document.createElement('button');
+  moveBtn.type = 'button';
+  moveBtn.className = 'move-btn';
+  moveBtn.textContent = '반 옮기기';
+  moveBtn.addEventListener('click', function(){ openMove(i); });
   var phoneRow = el('span', 'phone-row');
   var phoneTx = el('b', '', '');
   var resetBtn = document.createElement('button');
   resetBtn.type = 'button';
   resetBtn.className = 'phone-reset';
-  resetBtn.textContent = '등록 해제';
+  resetBtn.textContent = '퇴학(내보내기)';
   resetBtn.addEventListener('click', function(){ resetRegistration(i); });
   phoneRow.appendChild(phoneTx);
   phoneRow.appendChild(resetBtn);
   trow.appendChild(evalBtn);
+  trow.appendChild(moveBtn);
   trow.appendChild(phoneRow);
 
   /* 과제 */
@@ -1748,7 +1839,7 @@ function buildCard(i){
     when: when, size: size, msg: msg, durTotal: 0, msgTimer: null,
     mark: mark, markId: '',
     memo: memo, memoTx: memoTx,
-    trow: trow, evalBtn: evalBtn, phoneRow: phoneRow, phoneTx: phoneTx, resetBtn: resetBtn,
+    trow: trow, evalBtn: evalBtn, moveBtn: moveBtn, phoneRow: phoneRow, phoneTx: phoneTx, resetBtn: resetBtn,
     recBtn: recBtn, recNote: emptyNote, again: again, delBtn: delBtn, audioSrc: ''
   };
 
@@ -1859,6 +1950,7 @@ function paintCard(i){
     var ph = phoneOf(i);
     c.phoneTx.textContent = ph ? maskPhone(ph) : '미등록';
     c.resetBtn.hidden = !ph;
+    c.moveBtn.hidden = !ph;
     var b = badgeById(store.get(evalBadgeKey(i, weekKeys[0])) || '');
     c.evalBtn.textContent = b ? '도장 바꾸기' : '평가 도장 찍기';
     c.evalBtn.classList.toggle('set', !!b);
@@ -2012,6 +2104,7 @@ function buildPractice(){
 
   pracEl.appendChild(top);
   pracEl.appendChild(pracRow);
+  pracEl.appendChild(buildRoll());
   pracEl.appendChild(pracHint);
 
   pracGoalIn.addEventListener('input', function(){
@@ -2052,6 +2145,195 @@ function buildPracStamps(){
     })(k);
   }
 }
+
+/* ═══════════════ 쇠공 굴리기 (오늘 연습 진행 무대) ═══════════════ */
+var SVGNS = 'http://www.w3.org/2000/svg';
+var ROLL_W = 322, ROLL_H = 76;
+var ROLL_X0 = 48, ROLL_X1 = 278;     /* 출발선 · 정상 */
+var ROLL_R = 12.5;                    /* 쇠공 반지름 */
+var ROLL_HIP = -19, ROLL_HIPY = -10.5;
+var ROLL_MS = 1100;                   /* 한 단계 굴러가는 시간 */
+var roll = { el:null, svg:null, g:null, spin:null, legs:[], marks:null, sparks:null,
+             goal:0, pos:0, anim:null, raf:0, phase:0, done:false, ready:false };
+
+function svnode(tag, attrs, parent){
+  var n = document.createElementNS(SVGNS, tag);
+  if (attrs) for (var k in attrs) n.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(n);
+  return n;
+}
+function rollGroundY(x){ return 61 - (x - ROLL_X0) / (ROLL_X1 - ROLL_X0) * 14; }
+function rollXAt(p){
+  var g = roll.goal > 0 ? roll.goal : 1;
+  p = Math.max(0, Math.min(g, p));
+  return ROLL_X0 + (ROLL_X1 - ROLL_X0) * p / g;
+}
+function rollTrack(a, b){
+  return 'M ' + a + ' ' + rollGroundY(a).toFixed(1) + ' L ' + b + ' ' + rollGroundY(b).toFixed(1);
+}
+function starPath(cx, cy, r){
+  var pts = [];
+  for (var i = 0; i < 10; i++){
+    var a = -Math.PI / 2 + i * Math.PI / 5;
+    var rr = (i % 2) ? r * 0.44 : r;
+    pts.push((cx + Math.cos(a) * rr).toFixed(1) + ',' + (cy + Math.sin(a) * rr).toFixed(1));
+  }
+  return 'M ' + pts.join(' L ') + ' Z';
+}
+
+function buildRoll(){
+  var wrap = el('div', 'roll');
+  var svg = svnode('svg', {
+    viewBox: '0 0 ' + ROLL_W + ' ' + ROLL_H, 'class': 'roll-svg',
+    preserveAspectRatio: 'xMidYMid meet', 'aria-hidden': 'true', focusable: 'false'
+  });
+  var defs = svnode('defs', null, svg);
+  var rock = svnode('linearGradient', { id:'rollRockG', x1:'0', y1:'0', x2:'0.75', y2:'1' }, defs);
+  svnode('stop', { offset:'0%', 'stop-color':'#c6cfd8' }, rock);
+  svnode('stop', { offset:'30%', 'stop-color':'#8d97a5' }, rock);
+  svnode('stop', { offset:'64%', 'stop-color':'#4d5765' }, rock);
+  svnode('stop', { offset:'100%', 'stop-color':'#252b33' }, rock);
+  var gloss = svnode('radialGradient', { id:'rollGlossG', cx:'0.33', cy:'0.24', r:'0.5' }, defs);
+  svnode('stop', { offset:'0%', 'stop-color':'#ffffff', 'stop-opacity':'.72' }, gloss);
+  svnode('stop', { offset:'100%', 'stop-color':'#ffffff', 'stop-opacity':'0' }, gloss);
+  var hill = svnode('linearGradient', { id:'rollHillG', x1:'0', y1:'0', x2:'0', y2:'1' }, defs);
+  svnode('stop', { offset:'0%', 'stop-color':'#1d2942', 'stop-opacity':'.075' }, hill);
+  svnode('stop', { offset:'100%', 'stop-color':'#1d2942', 'stop-opacity':'0' }, hill);
+
+  /* 비탈길 */
+  svnode('path', { d: rollTrack(16, ROLL_W - 22) + ' L ' + (ROLL_W - 22) + ' ' + ROLL_H + ' L 16 ' + ROLL_H + ' Z',
+                   fill:'url(#rollHillG)' }, svg);
+  svnode('path', { d: rollTrack(16, ROLL_W - 22), 'class':'roll-road-bed' }, svg);
+  svnode('path', { d: rollTrack(16, ROLL_W - 22), 'class':'roll-road' }, svg);
+
+  /* 출발선 */
+  var sx = ROLL_X0 - 17, sy = rollGroundY(sx);
+  svnode('path', { d:'M ' + sx + ' ' + (sy + 1).toFixed(1) + ' L ' + sx + ' ' + (sy - 14).toFixed(1), 'class':'roll-start' }, svg);
+  svnode('circle', { cx: sx, cy: (sy + 1.4).toFixed(1), r:'1.8', 'class':'roll-start-dot' }, svg);
+
+  roll.marks = svnode('g', null, svg);
+  roll.sparks = svnode('g', { 'class':'roll-sparks' }, svg);
+  [[248,19,4.6],[258,9,3.8],[267,26,4.2],[282,14,5],[291,27,3.6],[303,20,4]].forEach(function(p, k){
+    var st = svnode('path', { d: starPath(p[0], p[1], p[2]), 'class':'roll-spark' }, roll.sparks);
+    st.style.animationDelay = (k * 0.13).toFixed(2) + 's';
+  });
+
+  /* 사람 + 쇠공 */
+  var g = svnode('g', { 'class':'roll-team' }, svg);
+  svnode('ellipse', { cx:'-7', cy:'1.2', rx:'17', ry:'2.5', 'class':'roll-shadow' }, g);
+
+  var person = svnode('g', { 'class':'roll-person' }, g);
+  roll.legs = [];
+  var l0 = svnode('line', { x1: ROLL_HIP, y1: ROLL_HIPY, x2: ROLL_HIP - 2.4, y2: -0.4, 'class':'roll-leg' }, person);
+  var l1 = svnode('line', { x1: ROLL_HIP, y1: ROLL_HIPY, x2: ROLL_HIP + 2.4, y2: -0.4, 'class':'roll-leg' }, person);
+  roll.legs = [l0, l1];
+  svnode('rect', { x: ROLL_HIP - 2.6, y: -22.2, width:'5.2', height:'13.2', rx:'2.6', 'class':'roll-body' }, person);
+  svnode('circle', { cx: ROLL_HIP, cy: -25.4, r:'3.7', 'class':'roll-head' }, person);
+  svnode('path', { d:'M ' + (ROLL_HIP + 1) + ' -18.6 C ' + (ROLL_HIP + 6) + ' -17.6, -12 -16.4, -8.6 -14.6', 'class':'roll-arm' }, person);
+  svnode('path', { d:'M ' + (ROLL_HIP + 1) + ' -16.2 C ' + (ROLL_HIP + 6) + ' -15.2, -12 -14, -7.8 -12.2', 'class':'roll-arm' }, person);
+
+  var spin = svnode('g', { 'class':'roll-rock-g' }, g);
+  svnode('circle', { cx:'0', cy: -ROLL_R, r: ROLL_R, fill:'url(#rollRockG)', 'class':'roll-rock' }, spin);
+  svnode('circle', { cx:'0', cy: -ROLL_R, r: ROLL_R, fill:'url(#rollGlossG)' }, spin);
+  svnode('circle', { cx:'-4.2', cy: -ROLL_R - 4.8, r:'1.5', 'class':'roll-bolt' }, spin);
+  svnode('circle', { cx:'4.8', cy: -ROLL_R + 3.4, r:'1.5', 'class':'roll-bolt' }, spin);
+  svnode('circle', { cx:'-2', cy: -ROLL_R + 6.6, r:'1.15', 'class':'roll-bolt' }, spin);
+  svnode('path', { d:'M ' + (-ROLL_R + 2) + ' ' + (-ROLL_R - 6.4) + ' q 6 -3.2 11 -1', 'class':'roll-seam' }, spin);
+  svnode('path', { d:'M ' + (-ROLL_R + 2.6) + ' ' + (-ROLL_R + 7.4) + ' q 7 2.6 12 -0.6', 'class':'roll-seam' }, spin);
+
+  roll.svg = svg; roll.g = g; roll.spin = spin;
+  wrap.appendChild(svg);
+  roll.el = wrap;
+  return wrap;
+}
+
+function drawRollMarks(){
+  var m = roll.marks;
+  if (!m) return;
+  m.textContent = '';
+  var g = roll.goal;
+  for (var k = 1; k <= g; k++){
+    var at = rollXAt(k);
+    var last = (k === g);
+    /* 깃발은 서는 자리(공 앞)를 피해 오른쪽에 세운다 */
+    var x = at + (last ? 22 : 17);
+    var y = rollGroundY(x);
+    var poleH = last ? 24 : 16;
+    var top = y - poleH;
+    svnode('line', { x1: x, y1: y - 1, x2: x, y2: top, 'class':'roll-pole' }, m);
+    if (last){
+      svnode('ellipse', { cx: x, cy: y, rx:'6.5', ry:'1.7', 'class':'roll-summit' }, m);
+      svnode('path', { d:'M ' + x + ' ' + top + ' l 14 4.2 l -14 4.2 z', 'class':'roll-flag goal' }, m);
+      var st = svnode('text', { x: (x + 5.4).toFixed(1), y: (top + 6.2).toFixed(1), 'class':'roll-goal-star' }, m);
+      st.textContent = '★';
+    } else {
+      svnode('path', { d:'M ' + x + ' ' + top + ' l 9.4 2.7 l -9.4 2.7 z', 'class':'roll-flag' }, m);
+      var tx = svnode('text', { x: x.toFixed(1), y: (top - 3).toFixed(1), 'class':'roll-markno' }, m);
+      tx.textContent = String(k);
+    }
+  }
+}
+
+function placeRoll(p, walking){
+  if (!roll.g) return;
+  var gx = rollXAt(p), gy = rollGroundY(gx);
+  roll.g.setAttribute('transform', 'translate(' + gx.toFixed(1) + ',' + gy.toFixed(1) + ')');
+  var ang = ((gx - ROLL_X0) / ROLL_R) * (180 / Math.PI);
+  roll.spin.setAttribute('transform', 'rotate(' + ang.toFixed(1) + ',0,' + (-ROLL_R) + ')');
+  var sw = walking ? Math.sin(roll.phase) * 3.3 : 0;
+  if (roll.legs[0]){
+    roll.legs[0].setAttribute('x2', (ROLL_HIP - 2.2 - sw).toFixed(2));
+    roll.legs[1].setAttribute('x2', (ROLL_HIP + 2.2 + sw).toFixed(2));
+  }
+  var done = (roll.goal > 0 && p >= roll.goal - 0.001);
+  if (done !== roll.done){
+    roll.done = done;
+    if (roll.el) roll.el.classList.toggle('done', done);
+  }
+}
+
+function syncRoll(n, goal){
+  if (!roll.svg) return;
+  if (!roll.ready || roll.goal !== goal){
+    /* 처음 그리거나 목표 횟수가 바뀔 때는 애니메이션 없이 그 자리에 */
+    roll.goal = goal;
+    drawRollMarks();
+    roll.pos = n;
+    placeRoll(n, false);
+    roll.ready = true;
+    return;
+  }
+  if (roll.anim){ if (roll.anim.to !== n) startRoll(n); return; }
+  if (Math.abs(roll.pos - n) > 0.002) startRoll(n);
+}
+
+function startRoll(to){
+  to = Math.max(0, Math.min(roll.goal, to));
+  if (Math.abs(roll.pos - to) < 0.002){ placeRoll(to, false); return; }
+  var still = false;
+  try { still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch(e){}
+  if (still){ roll.pos = to; placeRoll(to, false); return; }
+  roll.anim = { from: roll.pos, to: to, t0: (window.performance && performance.now ? performance.now() : Date.now()) };
+  if (!roll.raf) roll.raf = requestAnimationFrame(rollFrame);
+}
+
+function rollFrame(now){
+  var a = roll.anim;
+  if (!a){ roll.raf = 0; return; }
+  var t = Math.min(1, (now - a.t0) / ROLL_MS);
+  var e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  var p = a.from + (a.to - a.from) * e;
+  var d = Math.abs(p - roll.pos);
+  roll.phase += d * 2.1;
+  roll.pos = p;
+  placeRoll(p, d > 0.0008);
+  if (t < 1){ roll.raf = requestAnimationFrame(rollFrame); }
+  else {
+    roll.pos = a.to; roll.anim = null; roll.raf = 0; roll.phase = 0;
+    placeRoll(a.to, false);
+  }
+}
+
 function placePractice(){
   if (!pracEl) return;
   if (pracEl.parentNode) pracEl.parentNode.removeChild(pracEl);
@@ -2098,6 +2380,7 @@ function paintPractice(){
     pracLockLine.hidden = true;
     pracLockLine.textContent = '';
   }
+  syncRoll(n, goal);
 }
 function storeCnt(i, date, n){
   n = Math.max(0, Math.min(99, Math.floor(n)));
@@ -2605,6 +2888,7 @@ var demoVid = null;
 var demoPos = 0;
 var demoPlaying = false;
 var DEMO_META = '1과 연습 1-1 · 한 박씩 고르게 · 0:29';
+var DEMO_DEFAULT_CLS = 'A';   /* 기본 영상(demo.m4a)은 A반에만 */
 var DEMO_BUCKET = 'demo-videos';
 var DEMO_MAX_BYTES = 50 * 1024 * 1024;
 var DEMO_MAX_LABEL = '50MB';
@@ -2622,13 +2906,26 @@ function paintDemo(isTap){
   }
   demoBody.textContent = '';
 
+  var eyebrow = $('demoEyebrow');
+  if (eyebrow) eyebrow.textContent = '이번 주 시범 연주 · ' + clsName();
+
   var savedUrl = demoGet('demo:url');
   var savedTitle = demoGet('demo:title');
   var vidUrl = demoGet('demo:videoUrl');
   var vidTitle = demoGet('demo:videoTitle');
   var hasOwn = isHttp(vidUrl);
-  var metaText = (hasOwn && vidTitle) ? vidTitle : DEMO_META;
+  var noVideo = !hasOwn && cls !== DEMO_DEFAULT_CLS;   /* B·C반은 올린 영상만 */
+  if (noVideo) videoOpen = false;
+  var metaText = hasOwn ? (vidTitle || '올린 영상') : DEMO_META;
 
+  if (noVideo){
+    var none = el('div', 'demo-empty');
+    none.appendChild(el('p', 'demo-empty-main', '아직 ' + clsName() + ' 시범 연주 영상이 올라오지 않았어요.'));
+    none.appendChild(el('p', 'demo-empty-sub', isTeacher()
+      ? '‘🎬 ' + clsName() + ' 영상 올리기’ 버튼으로 영상을 올려 주세요.'
+      : '선생님이 영상을 올리면 여기에서 볼 수 있어요.'));
+    demoBody.appendChild(none);
+  } else {
   var card = el('button', 'demo-play');
   card.type = 'button';
   card.setAttribute('aria-expanded', videoOpen ? 'true' : 'false');
@@ -2651,6 +2948,7 @@ function paintDemo(isTap){
     }
   });
   demoBody.appendChild(card);
+  }
 
   if (videoOpen){
     var stage = el('div', 'demo-stage');
@@ -2714,7 +3012,7 @@ function paintDemo(isTap){
     demoBody.appendChild(a);
   }
   if (demoVidBtn){
-    demoVidBtn.textContent = videoFormOpen ? '닫기' : '🎬 영상 올리기';
+    demoVidBtn.textContent = videoFormOpen ? '닫기' : ('🎬 ' + clsName() + ' 영상 올리기');
     demoVidBtn.setAttribute('aria-expanded', videoFormOpen ? 'true' : 'false');
     demoVidBtn.hidden = !isTeacher();
   }
@@ -3335,31 +3633,350 @@ function afterIdentity(){
 }
 
 
-/* 선생님: 학생 등록 해제 (두 번 눌러 확인) */
+/* ═══════════════ 선생님: 전학(반 옮기기) · 퇴학(내보내기) ═══════════════ */
+function classPrefixOf(c){ return 'c:' + c + ':'; }
+
+/* 'c:A:cnt:3:2026-12-08' → 3 (그 반의 학생 자리 번호). 학생 키가 아니면 -1 */
+function slotOfKey(prefix, key){
+  if (key.indexOf(prefix) !== 0) return -1;
+  var rest = key.slice(prefix.length), m;
+  m = /^(?:stu|cntTime|cnt|tick|eval):(\d+):/.exec(rest);
+  if (m) return parseInt(m[1], 10);
+  m = /^(?:audio|ameta):(\d+)$/.exec(rest);
+  if (m) return parseInt(m[1], 10);
+  return -1;
+}
+/* 같은 키를 다른 반·다른 자리로: c:A:cnt:3:… → c:B:cnt:5:… */
+function rekeyTo(srcPrefix, dstPrefix, key, from, to){
+  var rest = key.slice(srcPrefix.length);
+  var pat = new RegExp('^(stu|cntTime|cnt|tick|eval|audio|ameta):' + from + '(:|$)');
+  return dstPrefix + rest.replace(pat, function(all, head, tail){ return head + ':' + to + tail; });
+}
+
+/* 아직 서버로 못 보낸 입력·도장이 있으면 잠간 기다렸다가 진행 */
+function waitOutbox(cb, left){
+  if (!outbox.length){ cb(); return; }
+  if (!left){ cb(); return; }
+  setTimeout(function(){ waitOutbox(cb, left - 1); }, 160);
+}
+
+/* 그 반의 모든 키 이름 */
+function fetchClassKeys(c, cb){
+  var base = TABLE + '?select=key&key=like.' + encodeURIComponent(classPrefixOf(c) + '*') + '&order=key.asc&limit=1000';
+  var keys = [];
+  (function page(offset){
+    fetch(base + '&offset=' + offset, { headers: hdr(), cache:'no-store' })
+      .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function(batch){
+        for (var i = 0; i < batch.length; i++) keys.push(batch[i].key);
+        if (batch.length === 1000 && offset < 20000) page(offset + 1000);
+        else cb(null, keys);
+      })
+      .catch(function(e){ cb(e); });
+  })(0);
+}
+
+/* 그 반 그 자리의 값 있는 키 전부 (녹음 본문 포함) */
+function fetchSlotRows(c, i, cb){
+  var p = classPrefixOf(c);
+  var urls = ['stu:', 'cnt:', 'cntTime:', 'tick:', 'eval:'].map(function(h){
+    return TABLE + '?select=key,value&key=like.' + encodeURIComponent(p + h + i + ':*');
+  });
+  urls.push(TABLE + '?select=key,value&key=eq.' + encodeURIComponent(p + 'audio:' + i));
+  urls.push(TABLE + '?select=key,value&key=eq.' + encodeURIComponent(p + 'ameta:' + i));
+  var rows = [], at = 0;
+  (function next(){
+    if (at >= urls.length){ cb(null, rows); return; }
+    var u = urls[at++];
+    fetch(u, { headers: hdr(), cache:'no-store' })
+      .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function(list){ rows = rows.concat(list || []); next(); })
+      .catch(function(e){ cb(e); });
+  })();
+}
+
+/* 아직 올리지 못한 변경을 값에 겹쳐 둔다 (방금 넣은 이름·방금 찍은 도장) */
+function overlayPending(rows, c, i){
+  var p = classPrefixOf(c), byKey = {}, out = [];
+  for (var r = 0; r < rows.length; r++){
+    if (byKey[rows[r].key] === undefined){ byKey[rows[r].key] = out.length; out.push({ key: rows[r].key, value: rows[r].value }); }
+    else out[byKey[rows[r].key]].value = rows[r].value;
+  }
+  for (var o = 0; o < outbox.length; o++){
+    var op = outbox[o];
+    if (slotOfKey(p, op.key) !== i) continue;
+    if (op.op === 'set'){
+      if (byKey[op.key] === undefined){ byKey[op.key] = out.length; out.push({ key: op.key, value: op.value }); }
+      else out[byKey[op.key]].value = op.value;
+    } else if (byKey[op.key] !== undefined){
+      out[byKey[op.key]].value = null;
+    }
+  }
+  return out.filter(function(x){ return x.value !== null && x.value !== undefined; });
+}
+
+function upsertRows(rows, cb){
+  var CH = 80, at = 0;
+  (function next(){
+    if (at >= rows.length){ cb(null); return; }
+    var part = rows.slice(at, at + CH);
+    at += CH;
+    var now = new Date().toISOString();
+    fetch(TABLE + '?on_conflict=key', {
+      method:'POST',
+      headers: hdr({ 'Content-Type':'application/json', 'Prefer':'resolution=merge-duplicates,return=minimal' }),
+      body: JSON.stringify(part.map(function(r){ return { key: r.key, value: String(r.value), updated_at: now }; }))
+    }).then(function(res){
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      next();
+    }).catch(function(e){ cb(e); });
+  })();
+}
+
+function deleteKeys(keys, cb){
+  var CH = 40, at = 0;
+  (function next(){
+    if (at >= keys.length){ cb(null); return; }
+    var part = keys.slice(at, at + CH);
+    at += CH;
+    var list = '(' + part.map(function(k){ return '"' + k.replace(/"/g, '\\"') + '"'; }).join(',') + ')';
+    fetch(TABLE + '?key=in.' + encodeURIComponent(list), { method:'DELETE', headers: hdr() })
+      .then(function(res){
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        next();
+      }).catch(function(e){ cb(e); });
+  })();
+}
+
+/* 그 반에 등록된 자리 (자리번호 → 전화번호) */
+function fetchPhones(c, cb){
+  fetch(TABLE + '?select=key,value&key=like.' + encodeURIComponent(classPrefixOf(c) + 'stu:*:phone'),
+        { headers: hdr(), cache:'no-store' })
+    .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function(rows){
+      var map = {}, p = classPrefixOf(c);
+      for (var k = 0; k < rows.length; k++){
+        var i = slotOfKey(p, rows[k].key);
+        var ph = normPhone(rows[k].value);
+        if (i >= 0 && ph) map[i] = ph;
+      }
+      cb(null, map);
+    })
+    .catch(function(e){ cb(e); });
+}
+function emptyCountOf(map){
+  var n = 0;
+  for (var i = 0; i < PER; i++) if (!map[i]) n++;
+  return n;
+}
+function repaintBoard(){
+  layoutRoster();
+  paintWeekHeader();
+  paintAll();
+  placePractice();
+  paintWho();
+  if (monthOn) paintMonth();
+}
+
+/* ── 반 옮기기 시트 ── */
+var moveFor = -1, moveTo = '', moveBusy = false, moveOpen = false;
+var moveTrigger = null;
+var moveModal = $('moveModal');
+var moveList = $('moveList');
+var moveOk = $('moveOk');
+var moveNote = $('moveNote');
+
+function openMove(i){
+  if (!isTeacher() || moveBusy) return;
+  if (i < 0 || !cards[i] || !isReg(i)) return;
+  moveFor = i; moveTo = '';
+  moveTrigger = cards[i].moveBtn;
+  $('moveTitle').textContent = nameOf(i) + ' · 반 옮기기';
+  $('moveSub').textContent = '지금 ' + clsName() + ' ' + (i + 1) + '번 · 옮길 반을 골라 주세요';
+  moveNote.classList.remove('bad');
+  moveNote.textContent = '이름·전화번호·요일 도장·녹음·평가 기록이 그대로 함께 옮겨집니다.';
+  moveBusy = false;
+  paintMoveOk();
+  moveModal.hidden = false;
+  moveOpen = true;
+  renderMoveList();
+  setTimeout(function(){ try { $('moveClose').focus({ preventScroll: true }); } catch(e){} }, 50);
+}
+
+function renderMoveList(){
+  moveList.textContent = '';
+  CLASSES.forEach(function(c){
+    if (c === cls) return;
+    var b = el('button', 'mlcs');
+    b.type = 'button';
+    b.setAttribute('data-cls', c);
+    b.appendChild(el('span', 'mlcs-name', c + '반'));
+    var sub = el('span', 'mlcs-sub', '빈 자리 확인 중…');
+    b.appendChild(sub);
+    b.disabled = true;
+    b.addEventListener('click', function(){ if (!b.disabled) pickMoveClass(c); });
+    moveList.appendChild(b);
+    fetchPhones(c, function(err, map){
+      if (!moveOpen || !b.parentNode) return;
+      if (err){ sub.textContent = '확인하지 못했어요'; return; }
+      var n = emptyCountOf(map);
+      if (!n){
+        sub.textContent = '빈 자리 없음';
+        b.classList.add('full');
+        b.disabled = true;
+      } else {
+        sub.textContent = '빈 자리 ' + n + '개';
+        b.disabled = false;
+        if (moveTo === c) b.classList.add('on');
+      }
+    });
+  });
+}
+
+function pickMoveClass(c){
+  moveTo = c;
+  var kids = moveList.children;
+  for (var k = 0; k < kids.length; k++) kids[k].classList.toggle('on', kids[k].getAttribute('data-cls') === c);
+  moveNote.classList.remove('bad');
+  moveNote.textContent = nameOf(moveFor) + ' 학생을 ' + c + '반 첫 빈자리로 옮깁니다.';
+  paintMoveOk();
+}
+
+function paintMoveOk(){
+  moveOk.disabled = !moveTo || moveBusy;
+  moveOk.textContent = moveBusy ? '옮기는 중…' : '옮기기';
+}
+
+function closeMove(){
+  if (!moveOpen) return;
+  moveOpen = false;
+  moveFor = -1;
+  moveTo = '';
+  moveBusy = false;
+  moveModal.hidden = true;
+  paintMoveOk();
+  if (moveTrigger && !moveTrigger.hidden){ try { moveTrigger.focus({ preventScroll: true }); } catch(e){} }
+  moveTrigger = null;
+}
+
+function moveFail(msg){
+  moveBusy = false;
+  paintMoveOk();
+  moveNote.classList.add('bad');
+  moveNote.textContent = msg;
+}
+
+function doMove(){
+  if (!isTeacher() || moveBusy || moveFor < 0 || !moveTo) return;
+  var i = moveFor, to = moveTo, from = cls, nm = nameOf(i);
+  moveBusy = true;
+  paintMoveOk();
+  moveNote.classList.remove('bad');
+  moveNote.textContent = '옮기는 중… 잠시만 기다려 주세요.';
+
+  waitOutbox(function(){
+    fetchPhones(to, function(err, map){
+      if (err){ moveFail('옮길 반의 빈자리를 확인하지 못했어요. 잠시 뒤 다시 해 주세요.'); return; }
+      var slot = -1;
+      for (var k = 0; k < PER; k++){ if (!map[k]){ slot = k; break; } }
+      if (slot < 0){ moveFail(to + '반에 빈 자리가 없어요. 다른 반을 골라 주세요.'); return; }
+
+      fetchSlotRows(from, i, function(err2, rows){
+        if (err2){ moveFail('학생 기록을 불러오지 못했어요. 잠시 뒤 다시 해 주세요.'); return; }
+        var src = overlayPending(rows || [], from, i);
+        if (!src.length){ moveFail('옮길 기록을 찾지 못했어요. 새로고침한 뒤 다시 해 보세요.'); return; }
+
+        var srcPrefix = classPrefixOf(from), dstPrefix = classPrefixOf(to);
+        var dst = src.map(function(r){ return { key: rekeyTo(srcPrefix, dstPrefix, r.key, i, slot), value: r.value }; });
+        var srcKeys = src.map(function(r){ return r.key; });
+        moving = true;
+        upsertRows(dst, function(err3){
+          if (err3){
+            moving = false;
+            moveFail('옮겨 담지 못했어요 (' + err3.message + '). 잠시 뒤 다시 해 주세요.');
+            return;
+          }
+          /* 새 반에 다 들어간 것을 확인한 뒤에만 원래 반 기록을 지운다 */
+          fetchClassKeys(to, function(errV, dstKeys){
+            var have = {}, miss = 0;
+            for (var k2 = 0; k2 < (dstKeys || []).length; k2++) have[dstKeys[k2]] = true;
+            for (var d2 = 0; d2 < dst.length; d2++) if (!have[dst[d2].key]) miss++;
+            if (errV || miss){
+              moving = false;
+              moveFail('옮겨 담은 것이 확인되지 않아 원래 반 기록은 그대로 두었어요. 잠시 뒤 다시 해 주세요.' +
+                       (miss ? ' (' + miss + '개 확인 안 됨)' : ''));
+              return;
+            }
+            deleteKeys(srcKeys, function(err4){
+              moving = false;
+              for (var s = 0; s < srcKeys.length; s++){ delete memStore[srcKeys[s]]; delete kvMeta[srcKeys[s]]; }
+              if (err4){
+                closeMove();
+                fullLoad().then(repaintBoard);
+                toast('새 반에는 옮겼지만 원래 반 기록을 지우지 못했어요. 새로고침해 확인해 주세요.', 5200);
+                return;
+              }
+              closeMove();
+              fullLoad().then(repaintBoard);
+              toast(nm + ' 학생을 ' + to + '반으로 옮겼어요.', 4000);
+            });
+          });
+        });
+      });
+    });
+  }, 40);
+}
+
+/* ── 퇴학(내보내기): 두 번 눌러 확인, 그 자리의 기록을 모두 지운다 ── */
 function resetRegistration(i){
-  if (!isTeacher()) return;
+  if (!isTeacher() || moving) return;
   var c = cards[i];
   if (!c) return;
+  var label = '퇴학(내보내기)';
   if (!c.resetBtn._armed){
     c.resetBtn._armed = true;
-    c.resetBtn.textContent = '한 번 더 누르면 해제';
+    c.resetBtn.classList.add('warn');
+    c.resetBtn.textContent = '정말 내보낼까요?';
     clearTimeout(c.resetBtn._t);
     c.resetBtn._t = setTimeout(function(){
       c.resetBtn._armed = false;
-      c.resetBtn.textContent = '등록 해제';
+      c.resetBtn.classList.remove('warn');
+      c.resetBtn.textContent = label;
     }, 4000);
     return;
   }
   clearTimeout(c.resetBtn._t);
   c.resetBtn._armed = false;
-  c.resetBtn.textContent = '등록 해제';
-  var nm = nameOf(i);
-  store.del(phoneKey(i));
-  toast(nm + ' 님의 등록을 해제했어요. 학생이 다시 등록할 수 있습니다.', 3400);
-  layoutRoster();
-  paintAll();
-  placePractice();
-  if (monthOn) paintMonth();
+  c.resetBtn.classList.remove('warn');
+  c.resetBtn.textContent = label;
+
+  var nm = nameOf(i), p = classPrefixOf(cls);
+  /* 입력 중이던 저장 예약도 멈춘다 */
+  Object.keys(saveTimers).forEach(function(k){
+    if (slotOfKey(p, k) === i){ clearTimeout(saveTimers[k]); delete saveTimers[k]; }
+  });
+  moving = true;
+  waitOutbox(function(){
+    fetchClassKeys(cls, function(err, keys){
+      if (err){
+        moving = false;
+        toast('기록을 지우지 못했어요. 잠시 뒤 다시 해 주세요.', 4400);
+        return;
+      }
+      var mine = keys.filter(function(k){ return slotOfKey(p, k) === i; });
+      deleteKeys(mine, function(err2){
+        moving = false;
+        for (var k = 0; k < mine.length; k++){ delete memStore[mine[k]]; delete kvMeta[mine[k]]; }
+        if (err2){
+          fullLoad().then(repaintBoard);
+          toast('일부 기록을 지우지 못했어요. 새로고침해 확인해 주세요.', 5000);
+          return;
+        }
+        fullLoad().then(repaintBoard);
+        toast(nm + ' 학생을 내보냈어요. 이름·도장·녹음·평가까지 모두 지웠습니다.', 4600);
+      });
+    });
+  }, 40);
 }
 
 /* ═══════════════ 반 · 보기 전환 · 시작 ═══════════════ */
@@ -3393,6 +4010,7 @@ function paintClassBar(){
 }
 function setClass(c){
   if (CLASSES.indexOf(c) < 0 || c === cls) return;
+  resetDemoView();
   useClass(c);
   if (isTeacher()){
     fullLoad().then(function(){
@@ -3408,6 +4026,16 @@ function setClass(c){
   }
   /* 학생은 다른 반으로 옮기면 다시 들어와야 한다 */
   leaveToLanding();
+}
+
+/* 반을 바꾸면 이전 반의 영상은 바로 닫는다 */
+function resetDemoView(){
+  videoOpen = false;
+  demoPos = 0;
+  demoPlaying = false;
+  demoFormOpen = false;
+  videoFormOpen = false;
+  if (demoVid){ try { demoVid.pause(); } catch(e){} demoVid = null; }
 }
 
 function setView(v){
@@ -3482,6 +4110,7 @@ function boot(){
       paintDemo();
       if (monthOn) paintMonth();
       if (identity()) showSheet(); else showLanding('home');
+      try { document.documentElement.setAttribute('data-boot', 'ready'); } catch(e){}
     })
     .catch(function(err){ try { console.error('boot', err); } catch(e){} });
 
@@ -3516,6 +4145,15 @@ function repaintAfterSync(){
 
 /* 이벤트 단단 */
 $('changeMe').addEventListener('click', leaveToLanding);
+
+/* ── 반 옮기기 시트 ── */
+moveOk.addEventListener('click', doMove);
+$('moveCancel').addEventListener('click', closeMove);
+$('moveClose').addEventListener('click', closeMove);
+moveModal.addEventListener('click', function(ev){ if (ev.target === moveModal) closeMove(); });
+document.addEventListener('keydown', function(ev){
+  if (ev.key === 'Escape' && !moveModal.hidden){ ev.preventDefault(); closeMove(); }
+});
 
 /* ── 입장 화면 ── */
 $('lGoReg').addEventListener('click', startLandReg);
