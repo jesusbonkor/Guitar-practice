@@ -1607,7 +1607,7 @@ function buildCard(i){
   cards[i] = {
     root: card, name: name, hw: hwInput, hwRow: hw, countB: countB, count: count,
     countMin: countMin, metag: metag, days: dayEls,
-    empty: empty, has: has, play: playBtn, fill: fill, dur: dur,
+    empty: empty, has: has, rec: rec, play: playBtn, fill: fill, dur: dur,
     when: when, size: size, msg: msg, durTotal: 0, msgTimer: null,
     mark: mark, markId: '',
     memo: memo, memoTx: memoTx,
@@ -1738,9 +1738,12 @@ function paintCard(i){
 }
 
 function paintAll(){
-  for (var i = 0; i < PER; i++) if (cards[i]) paintCard(i);
-  updateLedger();
-  paintPractice();
+  for (var i = 0; i < PER; i++){
+    if (!cards[i]) continue;
+    try { paintCard(i); } catch(e){}
+  }
+  try { updateLedger(); } catch(e){}
+  try { paintPractice(); } catch(e){}
 }
 
 function paintWeekHeader(){
@@ -3050,7 +3053,10 @@ function boot(){
       paintWho();
       paintDemo();
       if (monthOn) paintMonth();
-      if (!identity()) openPicker(false);
+    })
+    .catch(function(err){ try { console.error('boot', err); } catch(e){} })
+    .then(function(){
+      if (!identity() && picker.hidden) openPicker(false);
     });
 
   setInterval(function(){
