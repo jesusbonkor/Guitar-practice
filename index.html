@@ -2662,8 +2662,7 @@ function grapeSVG(stats, name){
   else { for (var k = 0; k < R; k++) widths.push(R - k); }
   var extra = n - sum;
   for (var e = 0; e < extra; e++){
-    if (widths.length > 1) widths[1 + (e % (widths.length - 1))] += 1;
-    else widths[0] += 1;
+    widths[widths.length - 1 - (e % widths.length)] += 1;
   }
 
   var VBW = 118, VH = 132, y0 = 44, r = 6.1, dx = 13.2, dy = 12.3;
@@ -2695,7 +2694,7 @@ function grapeSVG(stats, name){
       } else if (st.cnt > 0){
         o += '<circle cx="' + cx + '" cy="' + cyy + '" r="' + r + '" fill="#b083cc" fill-opacity=".38" stroke="#b083cc" stroke-width="1" stroke-opacity=".85"/>';
       } else {
-        o += '<circle cx="' + cx + '" cy="' + cyy + '" r="' + r + '" fill="none" stroke="#bda2d2" stroke-width="1.2" stroke-dasharray="2.2 2.2"/>';
+        o += '<circle cx="' + cx + '" cy="' + cyy + '" r="' + r + '" fill="#f2ebf8" stroke="#bda2d2" stroke-width="1.2" stroke-dasharray="2.2 2.2"/>';
       }
       o += '</g>';
     }
