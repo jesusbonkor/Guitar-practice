@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
+<!-- 홈 화면에 추가(PWA): 매니페스트·아이콘 -->
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="악기 연습 수첩">
+<meta name="theme-color" content="#C04A2B">
 <meta name="theme-color" content="#f4ecd7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#121419" media="(prefers-color-scheme: dark)">
 <title>악기 연습 수첩</title>

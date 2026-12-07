@@ -1,0 +1,25 @@
+{
+  "name": "악기 연습 수첩",
+  "short_name": "악기 연습 수첩",
+  "description": "학생별 주간 연습 도장·녹음·평가를 한 장에 모으는 악기 연습 수첩",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FAF6EC",
+  "theme_color": "#C04A2B",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
