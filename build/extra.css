@@ -1,0 +1,214 @@
+  /* ───────── 반 선택 · 보기 탭 ───────── */
+  .classbar{display:flex;gap:6px;margin:12px 0 0}
+  .cls-chip{
+    flex:1;min-height:40px;border-radius:11px;border:1.5px solid var(--rule-2);
+    background:var(--card);color:var(--ink-2);font-family:inherit;font-size:14px;font-weight:800;
+    cursor:pointer;transition:background .15s,color .15s,border-color .15s;
+  }
+  .cls-chip.on{border-color:var(--stamp);background:var(--stamp);color:var(--card)}
+  .viewtabs{
+    display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:10px 0 2px;
+    background:var(--field);border-radius:12px;padding:4px;
+  }
+  .vtab{
+    min-height:40px;border:0;border-radius:9px;background:transparent;color:var(--ink-2);
+    font-family:inherit;font-size:13.5px;font-weight:800;cursor:pointer;
+  }
+  .vtab.on{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
+
+  /* ───────── 동기화 상태 ───────── */
+  .sync-note{font-size:11px;color:var(--ink-3);margin-left:6px;font-weight:700}
+  .sync-note.bad{color:var(--stamp)}
+
+  /* ───────── 선생님 · 등록 ───────── */
+  .teacher-btn{
+    display:block;width:100%;min-height:54px;margin:0 0 12px;border-radius:12px;
+    border:1.5px dashed var(--stamp);background:var(--stamp-soft);color:var(--stamp);
+    font-family:inherit;font-size:15px;font-weight:800;cursor:pointer;
+  }
+  .picker-new{
+    display:block;width:100%;min-height:48px;margin-top:10px;border-radius:12px;
+    border:1.5px solid var(--rule-2);background:var(--field);color:var(--ink-2);
+    font-family:inherit;font-size:14px;font-weight:800;cursor:pointer;
+  }
+  .picker-list{max-height:46vh;overflow:auto;-webkit-overflow-scrolling:touch}
+  .pick-tag{
+    flex:none;font-size:10.5px;font-weight:800;color:var(--ink-3);
+    border:1px solid var(--rule-2);border-radius:20px;padding:2px 8px;
+  }
+  .pick-row.reg .pick-tag{color:var(--stamp);border-color:var(--stamp)}
+  .reg-err{margin:8px 0 0;color:var(--stamp);font-size:12.5px;font-weight:800}
+  .demo-input.pin{letter-spacing:.4em;text-align:center;font-size:20px;font-weight:800}
+  #scrReg .demo-field,#scrAuth .demo-field{margin-top:10px}
+  #scrAuth .demo-input{margin-top:10px}
+  #scrTeacher .demo-input{margin-top:10px}
+
+  /* ───────── 카드: 선생님 줄 ───────── */
+  .trow{display:flex;align-items:center;gap:8px;margin:6px 0 2px;flex-wrap:wrap}
+  .eval-btn{
+    min-height:36px;padding:0 12px;border-radius:10px;font-family:inherit;
+    border:1.5px solid var(--stamp);background:var(--stamp-soft);color:var(--stamp);
+    font-size:12.5px;font-weight:800;cursor:pointer;
+  }
+  .eval-btn.set{background:var(--stamp);color:var(--card)}
+  .phone-row{display:flex;align-items:center;gap:6px;margin-left:auto;font-size:11px;color:var(--ink-3)}
+  .phone-row b{font-weight:800;color:var(--ink-2);font-variant-numeric:tabular-nums}
+  .phone-reset{
+    min-height:28px;padding:0 8px;border-radius:8px;border:1px solid var(--rule-2);
+    background:transparent;color:var(--ink-3);font-family:inherit;font-size:10.5px;font-weight:700;cursor:pointer;
+  }
+  .card.ro .stampbtn{pointer-events:none;opacity:.9}
+  .card.ro .name{background:transparent}
+  .card.ro .hw-input{background:transparent;border-color:transparent;color:var(--ink-2)}
+  .card.ro .rec-actions{display:none}
+
+  /* ───────── 빈 자리 접기 ───────── */
+  .empty-fold{margin:14px 0 4px;border-top:1px dashed var(--rule-2);padding-top:10px}
+  .empty-fold summary{
+    cursor:pointer;font-size:12.5px;font-weight:800;color:var(--ink-3);
+    list-style:none;padding:4px 0;
+  }
+  .empty-fold summary::-webkit-details-marker{display:none}
+  .empty-fold summary::before{content:'▸ ';}
+  .empty-fold[open] summary::before{content:'▾ ';}
+  .empty-fold .card{margin-top:10px}
+
+  /* ───────── 🍇 월말 평가 ───────── */
+  .month-sum{margin:10px 0 0;font-size:12.5px;color:var(--ink-2);font-weight:800;font-variant-numeric:tabular-nums}
+  .grapes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+  @media (min-width:700px){.grapes{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  @media (min-width:980px){.grapes{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  @media (min-width:1200px){.grapes{grid-template-columns:repeat(5,minmax(0,1fr))}}
+  @media (min-width:1200px){.roster{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  .gcard{
+    background:var(--card);border:1px solid var(--rule);border-radius:14px;
+    padding:8px 6px 10px;box-shadow:var(--shadow);text-align:center;
+  }
+  .gcard.me{border-color:var(--stamp);box-shadow:0 0 0 2px var(--stamp-soft)}
+  .gbox{display:block}
+  .gbox svg{width:100%;height:auto;display:block;max-height:150px}
+  .gname{
+    margin:4px 0 0;font-size:12.5px;font-weight:800;color:var(--ink);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .gmeta{margin:2px 0 0;font-size:11px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+  .gmeta b{color:var(--stamp);font-weight:800}
+  .gbadge{margin:3px 0 0;font-size:10.5px;font-weight:800;color:var(--ink-3)}
+  .gempty{grid-column:1/-1;margin:16px 0;font-size:12.5px;color:var(--ink-3);text-align:center;line-height:1.6}
+
+  /* ───────── 녹음 중 ───────── */
+  .rec-btn.recording{border-color:var(--stamp);background:var(--stamp-soft);color:var(--stamp)}
+  @keyframes recPulse{0%,100%{opacity:1}50%{opacity:.4}}
+  .rec-btn.recording svg{animation:recPulse 1s infinite}
+
+  /* ───────── 입장 화면 (로그인 전) ───────── */
+  .landing{
+    position:relative;z-index:2;min-height:100vh;
+    display:flex;align-items:center;justify-content:center;
+    padding:calc(30px + env(safe-area-inset-top)) 16px calc(30px + env(safe-area-inset-bottom));
+  }
+  .landing[hidden]{display:none}
+  .lwrap{width:100%;max-width:440px}
+  .lhead{text-align:center;margin-bottom:24px}
+  .leyebrow{font-size:11px;font-weight:700;letter-spacing:.18em;color:var(--ink-3)}
+  .ltitle{
+    font-family:var(--f-title);font-weight:700;font-size:clamp(27px,7.4vw,35px);
+    line-height:1.22;letter-spacing:-.02em;margin-top:9px;
+  }
+  .lmark{font-size:.84em;margin-right:1px}
+  .lsub{margin-top:8px;font-size:13px;font-weight:600;color:var(--ink-2)}
+
+  .lhome{display:grid;gap:11px}
+  .lcard{
+    display:flex;align-items:center;gap:13px;width:100%;min-height:80px;
+    padding:14px 15px;text-align:left;border:1.5px solid var(--rule-2);border-radius:17px;
+    background:var(--card);box-shadow:var(--shadow);
+    transition:transform .12s ease,border-color .15s,background .15s;
+  }
+  .lcard:active{transform:scale(.99);background:var(--card-2)}
+  .lcard.teacher{border-style:dashed;border-color:var(--stamp-2)}
+  .lc-ico{
+    flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;
+    font-size:21px;background:var(--stamp-soft);box-shadow:inset 0 0 0 1px var(--stamp-soft);
+  }
+  .lc-tx{flex:1;min-width:0}
+  .lc-tx b{
+    display:block;font-family:var(--f-title);font-size:18px;font-weight:700;
+    letter-spacing:-.01em;line-height:1.25;
+  }
+  .lc-tx small{display:block;margin-top:3px;font-size:12px;font-weight:700;color:var(--ink-3)}
+  .lc-chev{flex:none;font-size:21px;line-height:1;color:var(--ink-3)}
+  .lnote{margin:16px 4px 0;text-align:center;font-size:11.5px;line-height:1.65;color:var(--ink-3)}
+
+  .lpanel[hidden]{display:none}
+  .lback{
+    display:inline-flex;align-items:center;min-height:36px;margin:-4px 0 8px -4px;padding:0 4px;
+    font-size:12.5px;font-weight:700;color:var(--ink-3);
+  }
+  .lpanel h2{
+    font-family:var(--f-title);font-size:24px;font-weight:700;letter-spacing:-.015em;line-height:1.25;
+  }
+  .llead{margin-top:6px;font-size:12.5px;line-height:1.55;color:var(--ink-3);word-break:keep-all}
+  .lpanel .classbar{margin-top:14px}
+  .lfield{display:block;margin-top:12px}
+  .lfield > span{
+    display:block;margin-bottom:5px;font-size:11.5px;font-weight:800;
+    letter-spacing:.06em;color:var(--ink-3);
+  }
+  .lfield input,.linput{
+    display:block;width:100%;min-height:52px;padding:0 14px;border-radius:13px;
+    border:1.5px solid var(--rule-2);background:var(--card);color:var(--ink);font-size:15.5px;
+  }
+  .lfield input:focus,.linput:focus{
+    outline:none;border-color:var(--stamp-2);box-shadow:0 0 0 3px var(--stamp-soft);
+  }
+  .linput{margin-top:14px}
+  .linput.pin{letter-spacing:.35em;text-align:center;font-size:21px;font-weight:800}
+  .lprimary{
+    display:block;width:100%;min-height:56px;margin-top:16px;border-radius:14px;
+    border:1.5px solid var(--stamp);background:var(--stamp);color:var(--card);
+    font-size:15.5px;font-weight:800;
+  }
+  .lprimary:active{transform:scale(.99)}
+  .lprimary:disabled{opacity:.62}
+  .lsecondary{
+    display:block;width:100%;min-height:48px;margin-top:14px;border-radius:12px;
+    border:1.5px dashed var(--rule-2);background:transparent;color:var(--ink-2);
+    font-size:12.5px;font-weight:800;
+  }
+  .l-err{margin:10px 0 0;font-size:12.5px;font-weight:800;line-height:1.45;color:var(--stamp)}
+  .lnames{display:grid;gap:7px;margin-top:13px;max-height:46vh;overflow:auto;-webkit-overflow-scrolling:touch}
+  .lname{
+    display:flex;align-items:center;gap:11px;width:100%;min-height:56px;padding:6px 13px;
+    border:1.5px solid var(--rule-2);border-radius:14px;background:var(--card);text-align:left;
+  }
+  .lname:active{background:var(--card-2)}
+  .lnum{
+    flex:none;min-width:28px;height:28px;display:grid;place-items:center;padding:0 5px;
+    border:1.5px solid var(--stamp-2);border-radius:8px;color:var(--stamp-2);
+    font-family:var(--f-title);font-size:12.5px;font-weight:700;
+  }
+  .lname-tx{
+    flex:1;min-width:0;font-family:var(--f-title);font-size:17.5px;font-weight:600;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .lchev{flex:none;color:var(--ink-3);font-size:18px}
+  .lhint{margin:14px 2px 0;text-align:center;font-size:12.5px;line-height:1.6;color:var(--ink-3)}
+
+  /* ───────── 선생님: 시범 영상 올리기 ───────── */
+  .demo-ext.vid{color:var(--stamp-2)}
+  .demo-file{
+    padding:0 8px;line-height:36px;font-size:11.5px;color:var(--ink-2);
+  }
+  .demo-prog{margin-top:4px;font-size:11.5px;font-weight:800;color:var(--stamp-2);line-height:1.45}
+  .demo-reset{
+    display:block;width:100%;min-height:40px;margin-top:2px;border-radius:10px;
+    border:1px dashed var(--rule-2);background:transparent;color:var(--ink-3);
+    font-size:11.5px;font-weight:800;
+  }
+  .demo-reset.armed{color:var(--stamp);border-color:var(--stamp);background:var(--stamp-soft)}
+  .demo-badge{
+    display:inline-block;margin-left:5px;padding:0 6px;border-radius:20px;
+    background:var(--stamp-soft);color:var(--stamp);font-size:9.5px;font-weight:800;
+    vertical-align:1px;
+  }

@@ -741,10 +741,199 @@
   .rec-btn.recording{border-color:var(--stamp);background:var(--stamp-soft);color:var(--stamp)}
   @keyframes recPulse{0%,100%{opacity:1}50%{opacity:.4}}
   .rec-btn.recording svg{animation:recPulse 1s infinite}
+
+  /* ───────── 입장 화면 (로그인 전) ───────── */
+  .landing{
+    position:relative;z-index:2;min-height:100vh;
+    display:flex;align-items:center;justify-content:center;
+    padding:calc(30px + env(safe-area-inset-top)) 16px calc(30px + env(safe-area-inset-bottom));
+  }
+  .landing[hidden]{display:none}
+  .lwrap{width:100%;max-width:440px}
+  .lhead{text-align:center;margin-bottom:24px}
+  .leyebrow{font-size:11px;font-weight:700;letter-spacing:.18em;color:var(--ink-3)}
+  .ltitle{
+    font-family:var(--f-title);font-weight:700;font-size:clamp(27px,7.4vw,35px);
+    line-height:1.22;letter-spacing:-.02em;margin-top:9px;
+  }
+  .lmark{font-size:.84em;margin-right:1px}
+  .lsub{margin-top:8px;font-size:13px;font-weight:600;color:var(--ink-2)}
+
+  .lhome{display:grid;gap:11px}
+  .lcard{
+    display:flex;align-items:center;gap:13px;width:100%;min-height:80px;
+    padding:14px 15px;text-align:left;border:1.5px solid var(--rule-2);border-radius:17px;
+    background:var(--card);box-shadow:var(--shadow);
+    transition:transform .12s ease,border-color .15s,background .15s;
+  }
+  .lcard:active{transform:scale(.99);background:var(--card-2)}
+  .lcard.teacher{border-style:dashed;border-color:var(--stamp-2)}
+  .lc-ico{
+    flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;
+    font-size:21px;background:var(--stamp-soft);box-shadow:inset 0 0 0 1px var(--stamp-soft);
+  }
+  .lc-tx{flex:1;min-width:0}
+  .lc-tx b{
+    display:block;font-family:var(--f-title);font-size:18px;font-weight:700;
+    letter-spacing:-.01em;line-height:1.25;
+  }
+  .lc-tx small{display:block;margin-top:3px;font-size:12px;font-weight:700;color:var(--ink-3)}
+  .lc-chev{flex:none;font-size:21px;line-height:1;color:var(--ink-3)}
+  .lnote{margin:16px 4px 0;text-align:center;font-size:11.5px;line-height:1.65;color:var(--ink-3)}
+
+  .lpanel[hidden]{display:none}
+  .lback{
+    display:inline-flex;align-items:center;min-height:36px;margin:-4px 0 8px -4px;padding:0 4px;
+    font-size:12.5px;font-weight:700;color:var(--ink-3);
+  }
+  .lpanel h2{
+    font-family:var(--f-title);font-size:24px;font-weight:700;letter-spacing:-.015em;line-height:1.25;
+  }
+  .llead{margin-top:6px;font-size:12.5px;line-height:1.55;color:var(--ink-3);word-break:keep-all}
+  .lpanel .classbar{margin-top:14px}
+  .lfield{display:block;margin-top:12px}
+  .lfield > span{
+    display:block;margin-bottom:5px;font-size:11.5px;font-weight:800;
+    letter-spacing:.06em;color:var(--ink-3);
+  }
+  .lfield input,.linput{
+    display:block;width:100%;min-height:52px;padding:0 14px;border-radius:13px;
+    border:1.5px solid var(--rule-2);background:var(--card);color:var(--ink);font-size:15.5px;
+  }
+  .lfield input:focus,.linput:focus{
+    outline:none;border-color:var(--stamp-2);box-shadow:0 0 0 3px var(--stamp-soft);
+  }
+  .linput{margin-top:14px}
+  .linput.pin{letter-spacing:.35em;text-align:center;font-size:21px;font-weight:800}
+  .lprimary{
+    display:block;width:100%;min-height:56px;margin-top:16px;border-radius:14px;
+    border:1.5px solid var(--stamp);background:var(--stamp);color:var(--card);
+    font-size:15.5px;font-weight:800;
+  }
+  .lprimary:active{transform:scale(.99)}
+  .lprimary:disabled{opacity:.62}
+  .lsecondary{
+    display:block;width:100%;min-height:48px;margin-top:14px;border-radius:12px;
+    border:1.5px dashed var(--rule-2);background:transparent;color:var(--ink-2);
+    font-size:12.5px;font-weight:800;
+  }
+  .l-err{margin:10px 0 0;font-size:12.5px;font-weight:800;line-height:1.45;color:var(--stamp)}
+  .lnames{display:grid;gap:7px;margin-top:13px;max-height:46vh;overflow:auto;-webkit-overflow-scrolling:touch}
+  .lname{
+    display:flex;align-items:center;gap:11px;width:100%;min-height:56px;padding:6px 13px;
+    border:1.5px solid var(--rule-2);border-radius:14px;background:var(--card);text-align:left;
+  }
+  .lname:active{background:var(--card-2)}
+  .lnum{
+    flex:none;min-width:28px;height:28px;display:grid;place-items:center;padding:0 5px;
+    border:1.5px solid var(--stamp-2);border-radius:8px;color:var(--stamp-2);
+    font-family:var(--f-title);font-size:12.5px;font-weight:700;
+  }
+  .lname-tx{
+    flex:1;min-width:0;font-family:var(--f-title);font-size:17.5px;font-weight:600;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .lchev{flex:none;color:var(--ink-3);font-size:18px}
+  .lhint{margin:14px 2px 0;text-align:center;font-size:12.5px;line-height:1.6;color:var(--ink-3)}
+
+  /* ───────── 선생님: 시범 영상 올리기 ───────── */
+  .demo-ext.vid{color:var(--stamp-2)}
+  .demo-file{
+    padding:0 8px;line-height:36px;font-size:11.5px;color:var(--ink-2);
+  }
+  .demo-prog{margin-top:4px;font-size:11.5px;font-weight:800;color:var(--stamp-2);line-height:1.45}
+  .demo-reset{
+    display:block;width:100%;min-height:40px;margin-top:2px;border-radius:10px;
+    border:1px dashed var(--rule-2);background:transparent;color:var(--ink-3);
+    font-size:11.5px;font-weight:800;
+  }
+  .demo-reset.armed{color:var(--stamp);border-color:var(--stamp);background:var(--stamp-soft)}
+  .demo-badge{
+    display:inline-block;margin-left:5px;padding:0 6px;border-radius:20px;
+    background:var(--stamp-soft);color:var(--stamp);font-size:9.5px;font-weight:800;
+    vertical-align:1px;
+  }
 </style>
 </head>
 <body>
-<div class="sheet">
+
+<!-- ═══════════ 입장 화면 (로그인 전) ═══════════ -->
+<div class="landing" id="landing">
+  <div class="lwrap">
+
+    <header class="lhead">
+      <p class="leyebrow">기타 강습 · 주간 점검</p>
+      <h1 class="ltitle"><span class="lmark" aria-hidden="true">🎸</span> 기타 연습 수첩</h1>
+      <p class="lsub">함께 연습하고 도장을 찍는 우리 반 수첩</p>
+    </header>
+
+    <div class="lhome" id="lHome">
+      <button type="button" class="lcard" id="lGoReg">
+        <span class="lc-ico" aria-hidden="true">📝</span>
+        <span class="lc-tx"><b>처음 왔어요</b><small>내 이름 등록하기</small></span>
+        <span class="lc-chev" aria-hidden="true">›</span>
+      </button>
+
+      <button type="button" class="lcard" id="lGoOpen">
+        <span class="lc-ico" aria-hidden="true">🙋</span>
+        <span class="lc-tx"><b>이미 등록했어요</b><small>내 수첩 열기</small></span>
+        <span class="lc-chev" aria-hidden="true">›</span>
+      </button>
+
+      <button type="button" class="lcard teacher" id="lGoTeacher">
+        <span class="lc-ico" aria-hidden="true">👨‍🏫</span>
+        <span class="lc-tx"><b>선생님</b><small>선생님 로그인</small></span>
+        <span class="lc-chev" aria-hidden="true">›</span>
+      </button>
+
+      <p class="lnote">처음이면 이름을 등록해 주세요.<br>등록하면 내 수첩이 열리고 친구들 도장도 함께 보입니다.</p>
+    </div>
+
+    <div class="lpanel" id="lReg" hidden>
+      <button type="button" class="lback" id="lRegBack">‹ 처음으로</button>
+      <h2>내 이름 등록하기</h2>
+      <p class="llead">반을 고르고 이름과 전화번호를 넣으면 빈자리에 바로 들어갑니다.</p>
+      <div class="classbar" id="lRegClassBar" role="tablist" aria-label="반 선택"></div>
+      <label class="lfield"><span>이름</span>
+        <input id="lRegName" type="text" maxlength="20" autocomplete="off" placeholder="예: 김하늘"></label>
+      <label class="lfield"><span>전화번호</span>
+        <input id="lRegPhone" type="tel" inputmode="numeric" autocomplete="off" placeholder="010-1234-5678"></label>
+      <p class="l-err" id="lRegErr" hidden></p>
+      <button type="button" class="lprimary" id="lRegOk">등록하고 들어가기</button>
+    </div>
+
+    <div class="lpanel" id="lOpen" hidden>
+      <button type="button" class="lback" id="lOpenBack">‹ 처음으로</button>
+      <h2>내 수첩 열기</h2>
+      <p class="llead">반을 고르고 내 이름을 눌러 주세요.</p>
+      <div class="classbar" id="lOpenClassBar" role="tablist" aria-label="반 선택"></div>
+      <div class="lnames" id="lNameList"></div>
+      <p class="l-err" id="lOpenErr" hidden></p>
+      <button type="button" class="lsecondary" id="lGoReg2">＋ 처음이에요 · 내 이름 등록하기</button>
+    </div>
+
+    <div class="lpanel" id="lAuth" hidden>
+      <button type="button" class="lback" id="lAuthBack">‹ 이름 다시 고르기</button>
+      <h2 id="lAuthTitle">본인 확인</h2>
+      <p class="llead">등록한 전화번호(또는 뒤 4자리)를 넣어 주세요.</p>
+      <input class="linput" id="lAuthPhone" type="tel" inputmode="numeric" autocomplete="off" placeholder="010-1234-5678 또는 5678">
+      <p class="l-err" id="lAuthErr" hidden></p>
+      <button type="button" class="lprimary" id="lAuthOk">내 수첩 열기</button>
+    </div>
+
+    <div class="lpanel" id="lTeacher" hidden>
+      <button type="button" class="lback" id="lTBack">‹ 처음으로</button>
+      <h2>선생님 로그인</h2>
+      <p class="llead">선생님 비밀번호를 넣어 주세요. 모든 반의 학생을 관리할 수 있습니다.</p>
+      <input class="linput pin" id="lTPin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="••••">
+      <p class="l-err" id="lTErr" hidden></p>
+      <button type="button" class="lprimary" id="lTOk">선생님으로 들어가기</button>
+    </div>
+
+  </div>
+</div>
+
+<div class="sheet" id="sheetEl" hidden>
   <header class="top">
     <div class="title-row">
       <div style="min-width:0">
@@ -778,6 +967,7 @@
       <section class="demo" aria-label="이번 주 시범 연주">
         <div class="demo-head">
           <p class="demo-eyebrow">이번 주 시범 연주</p>
+          <button type="button" class="demo-ext vid" id="demoVid" aria-expanded="false" hidden>🎬 영상 올리기</button>
           <button type="button" class="demo-ext" id="demoExt" aria-expanded="false" hidden>외부 링크</button>
         </div>
         <div id="demoBody"></div>
@@ -823,60 +1013,6 @@
     <div class="grapes" id="grapeGrid"></div>
     <p class="foot">포도알은 그 달의 날짜 수만큼 달립니다. 진한 보라색은 요일 도장을 찍은 날, 연한 보라는 연습만 한 날, 빈 윤곽은 쉰 날이에요.</p>
   </main>
-</div>
-
-<div class="picker" id="picker" hidden role="dialog" aria-modal="true" aria-labelledby="pickerTitle">
-  <div class="picker-sheet">
-    <p class="picker-eyebrow">기타 연습 수첩 · <span id="pickerCls">A반</span></p>
-    <div class="classbar" id="pickerClassBar" role="tablist" aria-label="반 선택"></div>
-
-    <div id="scrList">
-      <h2 id="pickerTitle">나는 누구인가요?</h2>
-      <p class="lead">내 이름을 고르면 내 수첩이 열립니다. 처음이면 <b>새로 내 이름 등록하기</b>를 눌러 이름과 전화번호를 등록해 주세요.</p>
-      <button type="button" class="teacher-btn" id="pickTeacher">👨‍🏫 선생님 (목사님)</button>
-      <ul class="picker-list" id="pickerList"></ul>
-      <button type="button" class="picker-new" id="pickNew">＋ 새로 내 이름 등록하기</button>
-      <button type="button" class="picker-close" id="pickerClose" hidden>닫기</button>
-    </div>
-
-    <div id="scrReg" hidden>
-      <h2>내 이름 등록하기</h2>
-      <p class="lead">이름과 전화번호를 넣어 주세요. 전화번호는 본인 확인에만 씁니다.</p>
-      <label class="demo-field"><span class="demo-flabel">이름</span>
-        <input class="demo-input" id="regName" type="text" maxlength="20" autocomplete="off" placeholder="예: 김하늘"></label>
-      <label class="demo-field"><span class="demo-flabel">전화번호</span>
-        <input class="demo-input" id="regPhone" type="tel" inputmode="numeric" autocomplete="off" placeholder="010-1234-5678"></label>
-      <label class="demo-field"><span class="demo-flabel">자리(번호)</span>
-        <select class="demo-input" id="regSlot"></select></label>
-      <p class="reg-err" id="regErr" hidden></p>
-      <div class="ebtns">
-        <button type="button" class="ebtn" id="regCancel">취소</button>
-        <button type="button" class="ebtn primary" id="regOk">등록하고 들어가기</button>
-      </div>
-    </div>
-
-    <div id="scrAuth" hidden>
-      <h2 id="authTitle">본인 확인</h2>
-      <p class="lead">등록한 전화번호(또는 뒤 4자리)를 넣어 주세요.</p>
-      <input class="demo-input" id="authPhone" type="tel" inputmode="numeric" autocomplete="off" placeholder="010-1234-5678 또는 5678">
-      <p class="reg-err" id="authErr" hidden></p>
-      <div class="ebtns">
-        <button type="button" class="ebtn" id="authCancel">취소</button>
-        <button type="button" class="ebtn primary" id="authOk">들어가기</button>
-      </div>
-    </div>
-
-    <div id="scrTeacher" hidden>
-      <h2>선생님 확인</h2>
-      <p class="lead">선생님 비밀번호(4자리)를 넣어 주세요.</p>
-      <input class="demo-input pin" id="tPin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="••••">
-      <p class="reg-err" id="tErr" hidden></p>
-      <div class="ebtns">
-        <button type="button" class="ebtn" id="tCancel">취소</button>
-        <button type="button" class="ebtn primary" id="tOk">선생님으로 들어가기</button>
-      </div>
-    </div>
-  </div>
 </div>
 
 <div class="modal" id="evalModal" hidden role="dialog" aria-modal="true" aria-labelledby="evalTitle">
@@ -1002,6 +1138,7 @@ function fmtWhen(iso){
 var memStore = {};      /* key -> string  (화면이 읽는 유일한 곳) */
 var kvMeta = {};        /* key -> updated_at  (녹음 변경 감지) */
 var loadedOnce = false;
+var loadedCls = '';      /* fullLoad 로 마지막에 읽어 둔 반 */
 var syncing = false;
 var outbox = [];        /* {op:'set'|'del', key, value} */
 var sending = false;
@@ -1112,7 +1249,7 @@ function fullLoad(){
       return loadAudioMeta(changed);
     })
     .then(function(ch){
-      syncing = false; loadedOnce = true; setSync('ok');
+      syncing = false; loadedOnce = true; loadedCls = cls; setSync('ok');
       return ch;
     })
     .catch(function(){
@@ -2459,12 +2596,18 @@ document.addEventListener('keydown', function(ev){
 /* ═══════════════ 시범 연주 ═══════════════ */
 var demoBody = $('demoBody');
 var demoExtBtn = $('demoExt');
+var demoVidBtn = $('demoVid');
 var demoFormOpen = false;
+var videoFormOpen = false;
+var vidBusy = false;
 var videoOpen = false;
 var demoVid = null;
 var demoPos = 0;
 var demoPlaying = false;
 var DEMO_META = '1과 연습 1-1 · 한 박씩 고르게 · 0:29';
+var DEMO_BUCKET = 'demo-videos';
+var DEMO_MAX_BYTES = 50 * 1024 * 1024;
+var DEMO_MAX_LABEL = '50MB';
 
 function demoGet(k){ var v = store.get(clsPrefix() + k); return v === null ? '' : String(v).trim(); }
 function isHttp(u){ return /^https?:\/\//i.test(u); }
@@ -2479,14 +2622,23 @@ function paintDemo(isTap){
   }
   demoBody.textContent = '';
 
+  var savedUrl = demoGet('demo:url');
+  var savedTitle = demoGet('demo:title');
+  var vidUrl = demoGet('demo:videoUrl');
+  var vidTitle = demoGet('demo:videoTitle');
+  var hasOwn = isHttp(vidUrl);
+  var metaText = (hasOwn && vidTitle) ? vidTitle : DEMO_META;
+
   var card = el('button', 'demo-play');
   card.type = 'button';
   card.setAttribute('aria-expanded', videoOpen ? 'true' : 'false');
   var ic = el('span', 'dp-ico', '▶');
   ic.setAttribute('aria-hidden', 'true');
   var tx = el('span', 'dp-tx');
-  tx.appendChild(el('span', 'dp-main', videoOpen ? '이번 주 시범 연주' : '이번 주 시범 연주 보기'));
-  tx.appendChild(el('span', 'dp-sub', DEMO_META));
+  var main = el('span', 'dp-main', videoOpen ? '이번 주 시범 연주' : '이번 주 시범 연주 보기');
+  if (hasOwn) main.appendChild(el('span', 'demo-badge', '올린 영상'));
+  tx.appendChild(main);
+  tx.appendChild(el('span', 'dp-sub', metaText));
   var chev = el('span', 'dp-chev', '▾');
   chev.setAttribute('aria-hidden', 'true');
   card.appendChild(ic); card.appendChild(tx); card.appendChild(chev);
@@ -2507,9 +2659,14 @@ function paintDemo(isTap){
     v.playsInline = true;
     v.controls = true;
     v.preload = 'metadata';
-    v.poster = 'demo-poster.jpg';
-    v.src = 'demo.m4a';
-    v.setAttribute('aria-label', '이번 주 시범 연주 영상 · 1과 연습 1-1');
+    if (hasOwn){
+      v.src = vidUrl;
+      v.setAttribute('aria-label', '이번 주 시범 연주 영상' + (vidTitle ? ' · ' + vidTitle : ''));
+    } else {
+      v.poster = 'demo-poster.jpg';
+      v.src = 'demo.m4a';
+      v.setAttribute('aria-label', '이번 주 시범 연주 영상 · 1과 연습 1-1');
+    }
     var note = el('p', 'demo-note', '');
     note.hidden = true;
     v.addEventListener('loadedmetadata', function(){
@@ -2518,6 +2675,11 @@ function paintDemo(isTap){
       if (isTap || demoPlaying){ var p = v.play(); if (p && p.catch) p.catch(function(){}); }
     });
     v.addEventListener('error', function(){
+      if (hasOwn){
+        note.textContent = '올린 영상을 불러오지 못했어요. 선생님께 다시 올려 달라고 해 주세요.';
+        note.hidden = false;
+        return;
+      }
       if (!v.getAttribute('data-fb')){
         v.setAttribute('data-fb', '1');
         note.textContent = '영상을 여는 중이에요…';
@@ -2542,8 +2704,6 @@ function paintDemo(isTap){
     demoVid = v;
   }
 
-  var savedUrl = demoGet('demo:url');
-  var savedTitle = demoGet('demo:title');
   if (isHttp(savedUrl)){
     var a = document.createElement('a');
     a.className = 'demo-ext-link';
@@ -2553,11 +2713,17 @@ function paintDemo(isTap){
     a.textContent = '↗ ' + (savedTitle || '외부 링크 열기');
     demoBody.appendChild(a);
   }
+  if (demoVidBtn){
+    demoVidBtn.textContent = videoFormOpen ? '닫기' : '🎬 영상 올리기';
+    demoVidBtn.setAttribute('aria-expanded', videoFormOpen ? 'true' : 'false');
+    demoVidBtn.hidden = !isTeacher();
+  }
   if (demoExtBtn){
     demoExtBtn.textContent = demoFormOpen ? '닫기' : '외부 링크';
     demoExtBtn.setAttribute('aria-expanded', demoFormOpen ? 'true' : 'false');
     demoExtBtn.hidden = !isTeacher();
   }
+  if (videoFormOpen) renderVideoForm();
   if (demoFormOpen) renderDemoForm();
 }
 function loadDemoFallback(cb){
@@ -2625,7 +2791,195 @@ function renderDemoForm(){
   });
   cancel.addEventListener('click', function(){ demoFormOpen = false; paintDemo(false); });
 }
-if (demoExtBtn) demoExtBtn.addEventListener('click', function(){ demoFormOpen = !demoFormOpen; paintDemo(false); });
+if (demoExtBtn) demoExtBtn.addEventListener('click', function(){
+  demoFormOpen = !demoFormOpen;
+  if (demoFormOpen) videoFormOpen = false;
+  paintDemo(false);
+});
+
+/* ── 선생님: 시범 연주 영상 직접 올리기 (Supabase Storage) ── */
+if (demoVidBtn) demoVidBtn.addEventListener('click', function(){
+  videoFormOpen = !videoFormOpen;
+  if (videoFormOpen) demoFormOpen = false;
+  paintDemo(false);
+});
+
+function renderVideoForm(){
+  var form = el('div', 'demo-form');
+  form.appendChild(el('p', 'demo-lead', '휴대폰에 있는 시범 연주 영상을 ' + clsName() +
+    '에 바로 올릴 수 있어요. (선생님만 · ' + DEMO_MAX_LABEL + '까지)'));
+
+  var f1 = el('label', 'demo-field');
+  f1.appendChild(el('span', 'demo-flabel', '영상'));
+  var fi = document.createElement('input');
+  fi.className = 'demo-input demo-file';
+  fi.type = 'file';
+  fi.accept = 'video/*';
+  fi.id = 'demoVidFile';
+  f1.appendChild(fi);
+
+  var f2 = el('label', 'demo-field');
+  f2.appendChild(el('span', 'demo-flabel', '제목'));
+  var ti = document.createElement('input');
+  ti.className = 'demo-input';
+  ti.type = 'text';
+  ti.maxLength = 60;
+  ti.autocomplete = 'off';
+  ti.placeholder = '예: 2과 연습 · 아르페지오';
+  ti.value = demoGet('demo:videoTitle');
+  ti.id = 'demoVidTitle';
+  f2.appendChild(ti);
+
+  var err = el('p', 'demo-err', '');
+  err.hidden = true;
+  err.id = 'demoVidErr';
+  var prog = el('p', 'demo-prog', '');
+  prog.hidden = true;
+  prog.id = 'demoVidProg';
+
+  var btnRow = el('div', 'demo-form-btns');
+  var ok = el('button', 'tbtn primary', '올리기');
+  ok.type = 'button';
+  ok.id = 'demoVidUpload';
+  var cancel = el('button', 'tbtn', '닫기');
+  cancel.type = 'button';
+  btnRow.appendChild(ok); btnRow.appendChild(cancel);
+
+  form.appendChild(f1); form.appendChild(f2); form.appendChild(err); form.appendChild(prog); form.appendChild(btnRow);
+
+  var cur = demoGet('demo:videoUrl');
+  if (isHttp(cur)){
+    var reset = el('button', 'demo-reset', '기본 영상으로 되돌리기');
+    reset.type = 'button';
+    reset.id = 'demoVidReset';
+    var armed = false, t = null;
+    reset.addEventListener('click', function(){
+      if (!armed){
+        armed = true;
+        reset.classList.add('armed');
+        reset.textContent = '한 번 더 누르면 되돌려요';
+        clearTimeout(t);
+        t = setTimeout(function(){
+          armed = false;
+          reset.classList.remove('armed');
+          reset.textContent = '기본 영상으로 되돌리기';
+        }, 4000);
+        return;
+      }
+      clearTimeout(t);
+      resetDemoVideo(cur);
+    });
+    form.appendChild(reset);
+  }
+
+  ok.addEventListener('click', function(){
+    if (vidBusy) return;
+    var f = fi.files && fi.files[0];
+    if (!f){ err.textContent = '올릴 영상 파일을 골라 주세요.'; err.hidden = false; return; }
+    if (f.type && f.type.indexOf('video/') !== 0 && !/\.(mp4|mov|m4v|webm|ogv|3gp|avi|mkv)$/i.test(f.name || '')){
+      err.textContent = '영상 파일만 올릴 수 있어요.';
+      err.hidden = false;
+      return;
+    }
+    if (f.size > DEMO_MAX_BYTES){
+      err.textContent = '영상이 너무 커요 (' + fmtKB(f.size) + ' / ' + DEMO_MAX_LABEL + '). 짧게 나눠 올려 주세요.';
+      err.hidden = false;
+      return;
+    }
+    err.hidden = true;
+    var title = ti.value.trim().slice(0, 60) || String(f.name || '').replace(/\.[^.]+$/, '');
+    vidBusy = true;
+    ok.disabled = true;
+    cancel.disabled = true;
+    ok.textContent = '올리는 중…';
+    prog.hidden = false;
+    prog.textContent = '올리는 중… 0%';
+    uploadDemoVideo(f, title, function(pct){
+      prog.textContent = '올리는 중… ' + pct + '%';
+      ok.textContent = '올리는 중… ' + pct + '%';
+    }, function(publicUrl){
+      vidBusy = false;
+      setDemoVideo(publicUrl, title);
+    }, function(msg){
+      vidBusy = false;
+      ok.disabled = false;
+      cancel.disabled = false;
+      ok.textContent = '올리기';
+      prog.hidden = true;
+      err.textContent = msg;
+      err.hidden = false;
+    });
+  });
+  cancel.addEventListener('click', function(){ videoFormOpen = false; paintDemo(false); });
+
+  demoBody.appendChild(form);
+}
+
+function demoFileExt(name){
+  var m = /\.([a-z0-9]{2,5})$/i.exec(String(name || ''));
+  var ext = m ? m[1].toLowerCase() : 'mp4';
+  if (/^(mp4|mov|m4v|webm|ogv|3gp|avi|mkv)$/.test(ext)) return ext;
+  return 'mp4';
+}
+
+function uploadDemoVideo(file, title, onProg, onDone, onFail){
+  var path = cls + '/' + Date.now() + '.' + demoFileExt(file.name);
+  var upUrl = SUPA_URL + '/storage/v1/object/' + DEMO_BUCKET + '/' + path;
+  var pubUrl = SUPA_URL + '/storage/v1/object/public/' + DEMO_BUCKET + '/' + path;
+  var xhr = new XMLHttpRequest();
+  xhr.open('POST', upUrl, true);
+  xhr.timeout = 180000;
+  xhr.setRequestHeader('apikey', SUPA_KEY);
+  xhr.setRequestHeader('Authorization', 'Bearer ' + SUPA_KEY);
+  xhr.setRequestHeader('Content-Type', file.type || 'video/mp4');
+  xhr.setRequestHeader('cache-control', 'max-age=3600');
+  xhr.setRequestHeader('x-upsert', 'true');
+  xhr.upload.onprogress = function(ev){
+    if (ev.lengthComputable && ev.total > 0) onProg(Math.min(100, Math.round(ev.loaded / ev.total * 100)));
+  };
+  xhr.onload = function(){
+    if (xhr.status >= 200 && xhr.status < 300) onDone(pubUrl);
+    else onFail('올리지 못했어요 (HTTP ' + xhr.status + '). 잠시 뒤 다시 해 주세요.');
+  };
+  xhr.onerror = function(){ onFail('연결이 끊겨 올리지 못했어요. 다시 해 보세요.'); };
+  xhr.ontimeout = function(){ onFail('시간이 너무 오래 걸려 올리지 못했어요. 영상을 짧게 나눠 다시 해 주세요.'); };
+  xhr.send(file);
+}
+
+function deleteDemoObject(url){
+  if (!isHttp(url)) return;
+  var marker = '/object/public/' + DEMO_BUCKET + '/';
+  var at = url.indexOf(marker);
+  if (at < 0) return;
+  var path = url.slice(at + marker.length);
+  if (!path) return;
+  fetch(SUPA_URL + '/storage/v1/object/' + DEMO_BUCKET + '/' + path, {
+    method: 'DELETE', headers: hdr()
+  }).catch(function(){});
+}
+
+function setDemoVideo(publicUrl, title){
+  var old = demoGet('demo:videoUrl');
+  store.set(clsPrefix() + 'demo:videoUrl', publicUrl);
+  store.set(clsPrefix() + 'demo:videoTitle', title || '');
+  if (isHttp(old) && old !== publicUrl) deleteDemoObject(old);
+  videoFormOpen = false;
+  videoOpen = true;
+  demoPos = 0;
+  paintDemo(true);
+  toast('시범 연주 영상을 올렸어요.', 3200);
+}
+
+function resetDemoVideo(url){
+  store.del(clsPrefix() + 'demo:videoUrl');
+  store.del(clsPrefix() + 'demo:videoTitle');
+  deleteDemoObject(url);
+  videoFormOpen = false;
+  videoOpen = false;
+  demoPos = 0;
+  paintDemo(false);
+  toast('기본 영상으로 되돌렸어요.', 2800);
+}
 
 /* ═══════════════ 🍇 월말 평가 ═══════════════ */
 var monthOn = false;
@@ -2747,130 +3101,206 @@ function paintMonth(){
   }
 }
 
-/* ═══════════════ 나는 누구인가 (등록 · 본인 확인 · 선생님) ═══════════════ */
-var picker = $('picker');
-var pickerCanClose = false;
-var regSlot = -1;
-var authSlot = -1;
+/* ═══════════════ 입장 화면 (등록 · 본인 확인 · 선생님) ═══════════════ */
+var landScreen = 'home';
+var landAuthSlot = -1;
 
-function openPicker(canClose){
-  pickerCanClose = !!canClose;
-  buildPickerList();
-  showScreen('list');
-  $('pickerClose').hidden = !pickerCanClose;
-  picker.hidden = false;
-  document.body.style.overflow = 'hidden';
-}
-function closePicker(){
-  picker.hidden = true;
-  document.body.style.overflow = '';
-}
-function showScreen(name){
-  $('scrList').hidden = (name !== 'list');
-  $('scrReg').hidden = (name !== 'reg');
-  $('scrAuth').hidden = (name !== 'auth');
-  $('scrTeacher').hidden = (name !== 'teacher');
-  $('pickerCls').textContent = clsName();
-}
-function buildPickerList(){
-  var list = $('pickerList');
-  list.textContent = '';
-  var me = myIndex();
-  for (var i = 0; i < PER; i++){
-    (function(i){
-      var reg = isReg(i);
-      var li = document.createElement('li');
-      var btn = el('button', 'pick-row' + (reg ? ' reg' : ''));
-      btn.type = 'button';
-      btn.appendChild(el('span', 'pick-num', String(i + 1)));
-      btn.appendChild(el('span', 'pick-name', reg ? nameOf(i) : ('학생' + (i + 1) + ' · 빈 자리')));
-      var tag = el('span', 'pick-tag', (i === me && !isTeacher()) ? '나' : (reg ? '등록됨' : '등록하기'));
-      btn.appendChild(tag);
-      btn.appendChild(el('span', 'pick-chev', '›'));
-      btn.addEventListener('click', function(){ if (reg) startAuth(i); else startReg(i); });
-      li.appendChild(btn);
-      list.appendChild(li);
-    })(i);
-  }
-  $('pickerCls').textContent = clsName();
+function showLanding(name){
+  landScreen = name || 'home';
+  if ($('landing')) $('landing').hidden = false;
+  if ($('sheetEl')) $('sheetEl').hidden = true;
+  $('lHome').hidden = (landScreen !== 'home');
+  $('lReg').hidden = (landScreen !== 'reg');
+  $('lOpen').hidden = (landScreen !== 'open');
+  $('lAuth').hidden = (landScreen !== 'auth');
+  $('lTeacher').hidden = (landScreen !== 'teacher');
+  paintLandBars();
+  if (landScreen === 'open') renderLandNames();
+  window.scrollTo(0, 0);
 }
 
-function startReg(i){
-  var empt = emptyIdx();
-  if (!empt.length){ toast('빈 자리가 없어요. 선생님께 등록 해제를 부탁해 주세요.', 4000); return; }
-  regSlot = (i >= 0 && empt.indexOf(i) >= 0) ? i : empt[0];
-  var sel = $('regSlot');
-  sel.textContent = '';
-  empt.forEach(function(k){
-    var o = document.createElement('option');
-    o.value = String(k);
-    o.textContent = (k + 1) + '번';
-    sel.appendChild(o);
+function showSheet(){
+  if ($('landing')) $('landing').hidden = true;
+  if ($('sheetEl')) $('sheetEl').hidden = false;
+  window.scrollTo(0, 0);
+}
+
+function buildLandBars(){
+  ['lRegClassBar', 'lOpenClassBar'].forEach(function(id){
+    var bar = $(id);
+    if (!bar) return;
+    bar.textContent = '';
+    CLASSES.forEach(function(c){
+      var b = el('button', 'cls-chip' + (c === cls ? ' on' : ''), c + '반');
+      b.type = 'button';
+      b.setAttribute('data-cls', c);
+      b.setAttribute('role', 'tab');
+      b.setAttribute('aria-selected', c === cls ? 'true' : 'false');
+      b.addEventListener('click', function(){ landPickClass(c); });
+      bar.appendChild(b);
+    });
   });
-  sel.value = String(regSlot);
-  $('regName').value = '';
-  $('regPhone').value = '';
-  $('regErr').hidden = true;
-  showScreen('reg');
-  setTimeout(function(){ try { $('regName').focus(); } catch(e){} }, 60);
-}
-function doRegister(){
-  var slot = parseInt($('regSlot').value, 10);
-  var nm = $('regName').value.trim();
-  var ph = normPhone($('regPhone').value);
-  var err = $('regErr');
-  if (!nm){ err.textContent = '이름을 넣어 주세요.'; err.hidden = false; return; }
-  nm = nm.slice(0, 20);
-  if (ph.length < 10 || ph.length > 11){ err.textContent = '전화번호를 010-1234-5678 처럼 넣어 주세요.'; err.hidden = false; return; }
-  if (isReg(slot)){ err.textContent = '그 자리는 이미 등록되어 있어요. 다른 번호를 골라 주세요.'; err.hidden = false; return; }
-  for (var i = 0; i < PER; i++){
-    if (isReg(i) && phoneOf(i) === ph){
-      err.textContent = '그 전화번호는 이미 ' + (i + 1) + '번으로 등록되어 있어요.';
-      err.hidden = false;
-      return;
-    }
-  }
-  store.set(nameKey(slot), nm);
-  store.set(phoneKey(slot), ph);
-  loginAsStudent(slot);
 }
 
-function startAuth(i){
-  authSlot = i;
-  $('authTitle').textContent = nameOf(i) + ' · 본인 확인';
-  $('authPhone').value = '';
-  $('authErr').hidden = true;
-  showScreen('auth');
-  setTimeout(function(){ try { $('authPhone').focus(); } catch(e){} }, 60);
+function paintLandBars(){
+  ['lRegClassBar', 'lOpenClassBar'].forEach(function(id){
+    var bar = $(id);
+    if (!bar) return;
+    var kids = bar.children;
+    for (var i = 0; i < kids.length; i++){
+      var on = kids[i].getAttribute('data-cls') === cls;
+      kids[i].classList.toggle('on', on);
+      kids[i].setAttribute('aria-selected', on ? 'true' : 'false');
+    }
+  });
 }
-function doAuth(){
-  var i = authSlot;
-  var v = normPhone($('authPhone').value);
+
+/* 반만 바꾸고 내용은 아직 안 읽음 */
+function useClass(c){
+  cls = c;
+  remember('guitar_class', c);
+  rosterSig = '';
+  buildAllCards();
+  paintClassBar();
+  paintLandBars();
+}
+
+function landPickClass(c){
+  if (CLASSES.indexOf(c) < 0 || c === cls) return;
+  useClass(c);
+  if (landScreen === 'open') renderLandNames();
+  fullLoad().then(function(){ if (landScreen === 'open') renderLandNames(); });
+}
+
+/* 이미 등록한 학생 이름만 (빈 자리 20개는 보이지 않음) */
+function renderLandNames(){
+  var box = $('lNameList');
+  if (!box) return;
+  var err = $('lOpenErr');
+  var fresh = (loadedCls === cls);
+  box.textContent = '';
+  var list = [];
+  for (var i = 0; i < PER; i++) if (isReg(i)) list.push(i);
+  if (!list.length){
+    if (fresh){
+      err.textContent = clsName() + '에는 아직 등록된 이름이 없어요. 아래에서 내 이름을 먼저 등록해 주세요.';
+      err.hidden = false;
+    } else {
+      err.hidden = true;
+      box.appendChild(el('p', 'lhint', '이름을 불러오는 중…'));
+    }
+    return;
+  }
+  err.hidden = true;
+  list.forEach(function(i){
+    var b = el('button', 'lname');
+    b.type = 'button';
+    b.setAttribute('data-i', String(i));
+    b.appendChild(el('span', 'lnum', String(i + 1)));
+    b.appendChild(el('span', 'lname-tx', nameOf(i)));
+    b.appendChild(el('span', 'lchev', '›'));
+    b.addEventListener('click', function(){ startLandAuth(i); });
+    box.appendChild(b);
+  });
+}
+
+function startLandAuth(i){
+  if (!isReg(i)) return;
+  landAuthSlot = i;
+  $('lAuthTitle').textContent = nameOf(i) + ' · 본인 확인';
+  $('lAuthPhone').value = '';
+  $('lAuthErr').hidden = true;
+  showLanding('auth');
+  setTimeout(function(){ try { $('lAuthPhone').focus(); } catch(e){} }, 60);
+}
+
+function doLandAuth(){
+  var i = landAuthSlot;
+  if (i < 0 || !isReg(i)){ showLanding('open'); return; }
+  var v = normPhone($('lAuthPhone').value);
   var reg = phoneOf(i);
   var ok = !!v && (v === reg || (v.length === 4 && reg.slice(-4) === v));
   if (!ok){
-    $('authErr').textContent = '등록한 번호와 달라요. 뒤 4자리만 넣어도 됩니다.';
-    $('authErr').hidden = false;
+    $('lAuthErr').textContent = '등록한 번호와 달라요. 뒤 4자리만 넣어도 됩니다.';
+    $('lAuthErr').hidden = false;
     return;
   }
   loginAsStudent(i);
 }
 
-function startTeacher(){
-  $('tPin').value = '';
-  $('tErr').hidden = true;
-  showScreen('teacher');
-  setTimeout(function(){ try { $('tPin').focus(); } catch(e){} }, 60);
+function startLandReg(){
+  $('lRegName').value = '';
+  $('lRegPhone').value = '';
+  $('lRegErr').hidden = true;
+  $('lRegOk').disabled = false;
+  $('lRegOk').textContent = '등록하고 들어가기';
+  paintLandBars();
+  showLanding('reg');
+  setTimeout(function(){ try { $('lRegName').focus(); } catch(e){} }, 60);
 }
-function doTeacher(){
-  var pin = String(store.get('teacher:pin') || PIN_DEFAULT).trim() || PIN_DEFAULT;
-  var v = $('tPin').value.trim();
-  if (v !== pin){
-    $('tErr').textContent = '비밀번호가 달라요. 다시 넣어 주세요.';
-    $('tErr').hidden = false;
+
+/* 처음 온 학생: 고른 반의 첫 빈자리에 바로 배정 */
+function doLandRegister(){
+  var nm = $('lRegName').value.trim();
+  var ph = normPhone($('lRegPhone').value);
+  var err = $('lRegErr');
+  err.hidden = true;
+  if (!nm){ err.textContent = '이름을 넣어 주세요.'; err.hidden = false; return; }
+  if (ph.length < 10 || ph.length > 11){
+    err.textContent = '전화번호를 010-1234-5678 처럼 넣어 주세요.';
+    err.hidden = false;
     return;
   }
+  nm = nm.slice(0, 20);
+  var okBtn = $('lRegOk');
+  okBtn.disabled = true;
+  okBtn.textContent = '등록하는 중…';
+  function fail(msg){
+    err.textContent = msg;
+    err.hidden = false;
+    okBtn.disabled = false;
+    okBtn.textContent = '등록하고 들어가기';
+  }
+  function put(){
+    var empt = emptyIdx();
+    if (!empt.length){ fail(clsName() + ' 자리 20개가 모두 찼어요. 선생님께 빈자리를 부탁해 주세요.'); return; }
+    for (var i = 0; i < PER; i++){
+      if (isReg(i) && phoneOf(i) === ph){ fail('그 전화번호는 이미 ' + (i + 1) + '번으로 등록되어 있어요.'); return; }
+    }
+    var slot = empt[0];
+    store.set(nameKey(slot), nm);
+    store.set(phoneKey(slot), ph);
+    okBtn.disabled = false;
+    okBtn.textContent = '등록하고 들어가기';
+    loginAsStudent(slot);
+    toast(nm + ' 님, ' + clsName() + ' ' + (slot + 1) + '번으로 등록했어요.', 3400);
+  }
+  if (loadedCls === cls && loadedOnce){ put(); return; }
+  fullLoad().then(put, put);
+}
+
+function doLandTeacher(){
+  var pin = String(store.get('teacher:pin') || PIN_DEFAULT).trim() || PIN_DEFAULT;
+  var v = $('lTPin').value.trim();
+  if (v !== pin){
+    $('lTErr').textContent = '비밀번호가 달라요. 다시 넣어 주세요.';
+    $('lTErr').hidden = false;
+    return;
+  }
+  $('lTPin').value = '';
+  $('lTErr').hidden = true;
   loginAsTeacher();
+}
+
+/* 수첩 → 입장 화면으로 (역할 바꾸기 · 이름 바꾸기) */
+function leaveToLanding(){
+  var wasTeacher = isTeacher();
+  setIdentity(null);
+  sess.set('me', '');
+  remember('guitar_last_role', '');
+  if (wasTeacher) remember('guitar_teacher_ok', '');
+  paintWho();
+  showLanding('home');
 }
 
 function remember(k, v){ try { localStorage.setItem(k, v); } catch(e){} }
@@ -2882,7 +3312,7 @@ function loginAsStudent(i){
   remember('guitar_auth_phone', phoneOf(i));
   remember('guitar_last_role', 'student');
   remember('guitar_class', cls);
-  closePicker();
+  showSheet();
   afterIdentity();
 }
 function loginAsTeacher(){
@@ -2890,10 +3320,11 @@ function loginAsTeacher(){
   remember('guitar_teacher_ok', '1');
   remember('guitar_last_role', 'teacher');
   remember('guitar_class', cls);
-  closePicker();
+  showSheet();
   afterIdentity();
 }
 function afterIdentity(){
+  showSheet();
   layoutRoster();
   paintWeekHeader();
   paintAll();
@@ -2902,6 +3333,7 @@ function afterIdentity(){
   paintDemo();
   if (monthOn) paintMonth();
 }
+
 
 /* 선생님: 학생 등록 해제 (두 번 눌러 확인) */
 function resetRegistration(i){
@@ -2932,7 +3364,7 @@ function resetRegistration(i){
 
 /* ═══════════════ 반 · 보기 전환 · 시작 ═══════════════ */
 function buildClassBar(){
-  ['classBar', 'pickerClassBar'].forEach(function(id){
+  ['classBar'].forEach(function(id){
     var bar = $(id);
     if (!bar) return;
     bar.textContent = '';
@@ -2948,7 +3380,7 @@ function buildClassBar(){
   });
 }
 function paintClassBar(){
-  ['classBar', 'pickerClassBar'].forEach(function(id){
+  ['classBar'].forEach(function(id){
     var bar = $(id);
     if (!bar) return;
     var kids = bar.children;
@@ -2961,30 +3393,21 @@ function paintClassBar(){
 }
 function setClass(c){
   if (CLASSES.indexOf(c) < 0 || c === cls) return;
-  cls = c;
-  remember('guitar_class', c);
-  paintClassBar();
-  if (!picker.hidden){ buildPickerList(); showScreen('list'); }
-  if (!isTeacher()){
-    setIdentity(null);
-    sess.set('me', '');
-  }
-  rosterSig = '';
-  buildAllCards();
-  layoutRoster();
-  paintWeekHeader();
-  paintAll();
-  paintWho();
-  if (monthOn) paintMonth();
+  useClass(c);
   if (isTeacher()){
-    placePractice();
-    paintDemo();
+    fullLoad().then(function(){
+      layoutRoster();
+      paintWeekHeader();
+      paintAll();
+      placePractice();
+      paintWho();
+      paintDemo();
+      if (monthOn) paintMonth();
+    });
     return;
   }
-  fullLoad().then(function(){
-    afterIdentity();
-    if (!identity()) openPicker(false);
-  });
+  /* 학생은 다른 반으로 옮기면 다시 들어와야 한다 */
+  leaveToLanding();
 }
 
 function setView(v){
@@ -3035,12 +3458,18 @@ function boot(){
   var c0 = recall('guitar_class');
   if (c0 && CLASSES.indexOf(c0) >= 0) cls = c0;
   buildClassBar();
+  buildLandBars();
   buildAllCards();
   buildPractice();
   buildEvalGrid();
   paintWho();
   paintWeekHeader();
   setView('week');
+
+  /* 지난번에 들어왔던 기기면 수첩으로, 처음이면 깨끗한 입장 화면으로 */
+  var role0 = recall('guitar_last_role');
+  if (role0 === 'teacher' || role0 === 'student') showSheet();
+  else showLanding('home');
 
   fullLoad()
     .then(autoLogin)
@@ -3052,11 +3481,9 @@ function boot(){
       paintWho();
       paintDemo();
       if (monthOn) paintMonth();
+      if (identity()) showSheet(); else showLanding('home');
     })
-    .catch(function(err){ try { console.error('boot', err); } catch(e){} })
-    .then(function(){
-      if (!identity() && picker.hidden) openPicker(false);
-    });
+    .catch(function(err){ try { console.error('boot', err); } catch(e){} });
 
   setInterval(function(){
     if (document.visibilityState !== 'visible') return;
@@ -3088,19 +3515,29 @@ function repaintAfterSync(){
 }
 
 /* 이벤트 단단 */
-$('changeMe').addEventListener('click', function(){ openPicker(true); });
-$('pickerClose').addEventListener('click', closePicker);
-$('pickTeacher').addEventListener('click', startTeacher);
-$('pickNew').addEventListener('click', function(){ startReg(-1); });
-$('regCancel').addEventListener('click', function(){ showScreen('list'); });
-$('regOk').addEventListener('click', doRegister);
-$('regPhone').addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); doRegister(); } });
-$('authOk').addEventListener('click', doAuth);
-$('authCancel').addEventListener('click', function(){ showScreen('list'); });
-$('authPhone').addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); doAuth(); } });
-$('tOk').addEventListener('click', doTeacher);
-$('tCancel').addEventListener('click', function(){ showScreen('list'); });
-$('tPin').addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); doTeacher(); } });
+$('changeMe').addEventListener('click', leaveToLanding);
+
+/* ── 입장 화면 ── */
+$('lGoReg').addEventListener('click', startLandReg);
+$('lGoReg2').addEventListener('click', startLandReg);
+$('lGoOpen').addEventListener('click', function(){ showLanding('open'); });
+$('lGoTeacher').addEventListener('click', function(){
+  $('lTPin').value = '';
+  $('lTErr').hidden = true;
+  showLanding('teacher');
+  setTimeout(function(){ try { $('lTPin').focus(); } catch(e){} }, 60);
+});
+$('lRegBack').addEventListener('click', function(){ showLanding('home'); });
+$('lOpenBack').addEventListener('click', function(){ showLanding('home'); });
+$('lTBack').addEventListener('click', function(){ showLanding('home'); });
+$('lAuthBack').addEventListener('click', function(){ showLanding('open'); });
+$('lRegOk').addEventListener('click', doLandRegister);
+$('lRegName').addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); doLandRegister(); } });
+$('lRegPhone').addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); doLandRegister(); } });
+$('lAuthOk').addEventListener('click', doLandAuth);
+$('lAuthPhone').addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); doLandAuth(); } });
+$('lTOk').addEventListener('click', doLandTeacher);
+$('lTPin').addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); doLandTeacher(); } });
 $('tabWeek').addEventListener('click', function(){ if (monthOn) setView('week'); });
 $('tabMonth').addEventListener('click', function(){ if (!monthOn) setView('month'); });
 $('prevWeek').addEventListener('click', function(){

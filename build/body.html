@@ -1,0 +1,208 @@
+</style>
+</head>
+<body>
+
+<!-- ═══════════ 입장 화면 (로그인 전) ═══════════ -->
+<div class="landing" id="landing">
+  <div class="lwrap">
+
+    <header class="lhead">
+      <p class="leyebrow">기타 강습 · 주간 점검</p>
+      <h1 class="ltitle"><span class="lmark" aria-hidden="true">🎸</span> 기타 연습 수첩</h1>
+      <p class="lsub">함께 연습하고 도장을 찍는 우리 반 수첩</p>
+    </header>
+
+    <div class="lhome" id="lHome">
+      <button type="button" class="lcard" id="lGoReg">
+        <span class="lc-ico" aria-hidden="true">📝</span>
+        <span class="lc-tx"><b>처음 왔어요</b><small>내 이름 등록하기</small></span>
+        <span class="lc-chev" aria-hidden="true">›</span>
+      </button>
+
+      <button type="button" class="lcard" id="lGoOpen">
+        <span class="lc-ico" aria-hidden="true">🙋</span>
+        <span class="lc-tx"><b>이미 등록했어요</b><small>내 수첩 열기</small></span>
+        <span class="lc-chev" aria-hidden="true">›</span>
+      </button>
+
+      <button type="button" class="lcard teacher" id="lGoTeacher">
+        <span class="lc-ico" aria-hidden="true">👨‍🏫</span>
+        <span class="lc-tx"><b>선생님</b><small>선생님 로그인</small></span>
+        <span class="lc-chev" aria-hidden="true">›</span>
+      </button>
+
+      <p class="lnote">처음이면 이름을 등록해 주세요.<br>등록하면 내 수첩이 열리고 친구들 도장도 함께 보입니다.</p>
+    </div>
+
+    <div class="lpanel" id="lReg" hidden>
+      <button type="button" class="lback" id="lRegBack">‹ 처음으로</button>
+      <h2>내 이름 등록하기</h2>
+      <p class="llead">반을 고르고 이름과 전화번호를 넣으면 빈자리에 바로 들어갑니다.</p>
+      <div class="classbar" id="lRegClassBar" role="tablist" aria-label="반 선택"></div>
+      <label class="lfield"><span>이름</span>
+        <input id="lRegName" type="text" maxlength="20" autocomplete="off" placeholder="예: 김하늘"></label>
+      <label class="lfield"><span>전화번호</span>
+        <input id="lRegPhone" type="tel" inputmode="numeric" autocomplete="off" placeholder="010-1234-5678"></label>
+      <p class="l-err" id="lRegErr" hidden></p>
+      <button type="button" class="lprimary" id="lRegOk">등록하고 들어가기</button>
+    </div>
+
+    <div class="lpanel" id="lOpen" hidden>
+      <button type="button" class="lback" id="lOpenBack">‹ 처음으로</button>
+      <h2>내 수첩 열기</h2>
+      <p class="llead">반을 고르고 내 이름을 눌러 주세요.</p>
+      <div class="classbar" id="lOpenClassBar" role="tablist" aria-label="반 선택"></div>
+      <div class="lnames" id="lNameList"></div>
+      <p class="l-err" id="lOpenErr" hidden></p>
+      <button type="button" class="lsecondary" id="lGoReg2">＋ 처음이에요 · 내 이름 등록하기</button>
+    </div>
+
+    <div class="lpanel" id="lAuth" hidden>
+      <button type="button" class="lback" id="lAuthBack">‹ 이름 다시 고르기</button>
+      <h2 id="lAuthTitle">본인 확인</h2>
+      <p class="llead">등록한 전화번호(또는 뒤 4자리)를 넣어 주세요.</p>
+      <input class="linput" id="lAuthPhone" type="tel" inputmode="numeric" autocomplete="off" placeholder="010-1234-5678 또는 5678">
+      <p class="l-err" id="lAuthErr" hidden></p>
+      <button type="button" class="lprimary" id="lAuthOk">내 수첩 열기</button>
+    </div>
+
+    <div class="lpanel" id="lTeacher" hidden>
+      <button type="button" class="lback" id="lTBack">‹ 처음으로</button>
+      <h2>선생님 로그인</h2>
+      <p class="llead">선생님 비밀번호를 넣어 주세요. 모든 반의 학생을 관리할 수 있습니다.</p>
+      <input class="linput pin" id="lTPin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="••••">
+      <p class="l-err" id="lTErr" hidden></p>
+      <button type="button" class="lprimary" id="lTOk">선생님으로 들어가기</button>
+    </div>
+
+  </div>
+</div>
+
+<div class="sheet" id="sheetEl" hidden>
+  <header class="top">
+    <div class="title-row">
+      <div style="min-width:0">
+        <p class="eyebrow">기타 강습 · 주간 점검</p>
+        <h1>기타 연습 수첩</h1>
+      </div>
+      <div class="seal" aria-hidden="true"><span>연습<br>기타반</span></div>
+    </div>
+
+    <p class="who"><span class="who-name" id="whoName">이름을 골라 주세요</span><button type="button" class="who-btn" id="changeMe" hidden>이름 바꾸기</button></p>
+
+    <div class="classbar" id="classBar" role="tablist" aria-label="반 선택"></div>
+
+    <div class="viewtabs" role="tablist" aria-label="보기 선택">
+      <button type="button" class="vtab on" id="tabWeek" role="tab" aria-selected="true">📓 주간 수첩</button>
+      <button type="button" class="vtab" id="tabMonth" role="tab" aria-selected="false">🍇 월말 평가</button>
+    </div>
+
+    <div id="weekHead">
+      <div class="weekbar">
+        <button type="button" class="wk-btn" id="prevWeek" aria-label="지난주 보기">‹</button>
+        <div class="wk-mid">
+          <span class="wk-badge" id="weekBadge">이번 주</span>
+          <div class="wk-range" id="weekRange">12월 7일 ~ 12월 13일</div>
+          <div class="wk-sub" id="weekSub">2026년 · A반 · 월요일 6:00–7:30</div>
+        </div>
+        <button type="button" class="wk-btn" id="nextWeek" aria-label="다음 주 보기">›</button>
+      </div>
+      <button type="button" class="back-today" id="backToday" hidden>이번 주로 돌아가기</button>
+
+      <section class="demo" aria-label="이번 주 시범 연주">
+        <div class="demo-head">
+          <p class="demo-eyebrow">이번 주 시범 연주</p>
+          <button type="button" class="demo-ext vid" id="demoVid" aria-expanded="false" hidden>🎬 영상 올리기</button>
+          <button type="button" class="demo-ext" id="demoExt" aria-expanded="false" hidden>외부 링크</button>
+        </div>
+        <div id="demoBody"></div>
+      </section>
+    </div>
+
+    <p class="shared-note"><span>친구들 도장이 함께 보입니다. 서로 격려해 주세요.</span><span class="sync-note" id="syncNote"></span><button type="button" class="refresh" id="refreshBtn">↻ 새로고침</button></p>
+  </header>
+
+  <main id="viewWeek">
+    <div class="roster" id="roster" aria-label="학생 연습 점검"></div>
+    <div id="emptyArea"></div>
+
+    <section class="ledger" aria-label="이번 주 합계">
+      <div class="ledger-top">
+        <div>
+          <p class="ledger-label" id="ledgerLabel">이번 주 도장</p>
+          <p class="ledger-num"><b id="totalStamps">0</b><span id="totalMax">/0</span></p>
+          <p class="ledger-min"><span id="totalMinLabel">이번 주 전체 연습</span> <b id="totalCount">0</b>번</p>
+        </div>
+        <div class="ledger-side">
+          <p><b id="fullCount">0</b>명 완주</p>
+          <p class="muted" id="fullOf">0명 중 · 7일 모두</p>
+          <p class="muted" id="audioStat">녹음 없음</p>
+        </div>
+      </div>
+    </section>
+
+    <p class="foot">녹음은 학생마다 최근 1개만 보관됩니다(45초까지 녹음 가능).<br>요일 도장은 누르면 바로 저장됩니다.<br>오늘 연습은 3번 도장으로 체크하고, 3번을 채우면 오늘 요일 도장도 찍힙니다.<br>선생님 평가 도장은 선생님 모드에서 찍습니다(보고 있는 주에만).</p>
+  </main>
+
+  <main id="viewMonth" hidden>
+    <div class="weekbar">
+      <button type="button" class="wk-btn" id="prevMonth" aria-label="지난달 보기">‹</button>
+      <div class="wk-mid">
+        <span class="wk-badge" id="monthBadge">이번 달</span>
+        <div class="wk-range" id="monthLabel">2026년 12월</div>
+        <div class="wk-sub" id="monthSub">🍇 A반 월말 평가</div>
+      </div>
+      <button type="button" class="wk-btn" id="nextMonth" aria-label="다음달 보기">›</button>
+    </div>
+    <p class="month-sum" id="monthSum"></p>
+    <div class="grapes" id="grapeGrid"></div>
+    <p class="foot">포도알은 그 달의 날짜 수만큼 달립니다. 진한 보라색은 요일 도장을 찍은 날, 연한 보라는 연습만 한 날, 빈 윤곽은 쉰 날이에요.</p>
+  </main>
+</div>
+
+<div class="modal" id="evalModal" hidden role="dialog" aria-modal="true" aria-labelledby="evalTitle">
+  <div class="esheet">
+    <div class="grab" aria-hidden="true"></div>
+    <div class="ehead">
+      <div style="min-width:0">
+        <p class="eeyebrow">선생님 평가</p>
+        <h2 id="evalTitle">학생</h2>
+        <p class="esub" id="evalSub"></p>
+      </div>
+      <button type="button" class="ex" id="evalClose" aria-label="닫기">✕</button>
+    </div>
+    <div class="elabel-row">
+      <p class="elabel">도장 고르기</p>
+      <button type="button" class="eclear" id="evalClear" hidden>도장 빼기</button>
+    </div>
+    <div class="egrid" id="evalGrid" role="group" aria-label="평가 도장"></div>
+    <div class="lab-row">
+      <label class="elabel" for="evalNote">한마디 <span class="eopt">(선택)</span></label>
+    </div>
+    <input id="evalNote" class="enote" type="text" maxlength="60" autocomplete="off" placeholder="예: 코드 전환이 많이 늘었어요">
+    <p class="ecount" id="evalCount">0/60</p>
+    <div class="ebtns">
+      <button type="button" class="ebtn" id="evalCancel">닫기</button>
+      <button type="button" class="ebtn primary" id="evalSave">저장</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<svg class="inkdefs" aria-hidden="true" focusable="false"><defs>
+  <filter id="inkRough" x="-15%" y="-15%" width="130%" height="130%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.055" numOctaves="2" seed="11" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="2.6" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+  <radialGradient id="gRipe" cx="35%" cy="28%" r="78%">
+    <stop offset="0%" stop-color="#a768c9"/>
+    <stop offset="52%" stop-color="#6d2f92"/>
+    <stop offset="100%" stop-color="#45175f"/>
+  </radialGradient>
+</defs></svg>
+
+<input id="filePick" type="file" accept="audio/*" capture hidden>
+<audio id="player" preload="metadata"></audio>
+
+<script>

@@ -38,14 +38,34 @@ grant select, insert, update, delete on public.kv_store to anon, authenticated;
 | `c:A:eval:{i}:{월요일}:badge|note` | 선생님 평가 도장 / 한마디 (주마다) |
 | `c:A:audio:{i}` / `ameta:{i}` | 녹음 본문(data URL) / 녹음 정보(시각·크기) |
 | `c:A:demo:url` / `:title` | 반별 외부 시범 링크 |
+| `c:A:demo:videoUrl` / `:videoTitle` | 선생님이 직접 올린 시범 영상 공개 주소 / 제목 (없으면 기본 `demo.m4a`) |
 | `teacher:pin` | (선택) 선생님 비밀번호. 없으면 기본 `2561` |
 
+## 시범 영상 저장소 (Supabase Storage)
+- 버킷 `demo-videos` — **Public**, 파일 크기 제한 50MB
+- 정책 4개(역할 `anon`, 조건 `bucket_id = 'demo-videos'`): SELECT · INSERT · UPDATE · DELETE
+  (지우고 다시 만들 때: Storage → Policies → `demo-videos` → New policy, 또는 SQL Editor)
+```sql
+create policy "demo_videos_select" on storage.objects for select to anon using (bucket_id = 'demo-videos');
+create policy "demo_videos_insert" on storage.objects for insert to anon with check (bucket_id = 'demo-videos');
+create policy "demo_videos_update" on storage.objects for update to anon using (bucket_id = 'demo-videos');
+create policy "demo_videos_delete" on storage.objects for delete to anon using (bucket_id = 'demo-videos');
+```
+- 업로드 경로: `demo-videos/{A|B|C}/{timestamp}.{ext}` → 공개 주소 `…/storage/v1/object/public/demo-videos/...`
+- 선생님 화면 「이번 주 시범 연주」 → `🎬 영상 올리기`: 파일 + 제목 → 올리기 → `demo:videoUrl`·`demo:videoTitle` 저장,
+  이전에 올린 파일은 자동 삭제. 「기본 영상으로 되돌리기」는 두 번 눌러 확인하고 파일·키를 지움.
+
 ## 쓰는 법
-- 학생: 이름 + 전화번호로 자기 등록 → 다음부터는 그 기기에서 자동 입장(또는 뒤 4자리 확인).
-- 선생님: `👨‍🏫 선생님 (목사님)` → 비밀번호 `2561`.
-- 도장·녹음은 15초마다, 창을 다시 열면 즉시 다른 기기에도 반영됩니다.
+- **입장 화면**(로그인 전): 수첩 본문은 숨기고 전체 화면 입장 페이지를 보여 줍니다.
+  1) `📝 처음 왔어요 · 내 이름 등록하기` — 반(A/B/C) 고르고 이름·전화번호 → 그 반의 첫 빈자리에 자동 배정
+  2) `🙋 이미 등록했어요 · 내 수첩 열기` — 반 고르고 **등록된 이름만** 고른 뒤 전화번호(또는 뒤 4자리)
+  3) `👨‍🏫 선생님 로그인` — 비밀번호 `2561`
+- 이미 들어온 기기는 다음 방문에 바로 수첩으로 들어갑니다(자동 입장). `이름 바꾸기`/`역할 바꾸기`를 누르면 입장 화면으로 돌아갑니다.
+- 선생님: 반별 `🎬 영상 올리기`로 시범 영상을 직접 올리고, `외부 링크`(유튜브 등)도 걸어 둘 수 있습니다.
 
 ## 배포
     ./deploy.sh          # jesusbonkor/Guitar-practice main 브랜치로 push
 
-수정은 `build/` 의 조각 파일(app1~4.js, extra.css, body.html)에서 하고 `index.html` 로 합친 뒤 push 하세요.
+수정은 `build/` 의 조각 파일(app1~4.js, stamp.js, extra.css, body.html, tmp/head.part)에서 하고
+    ./assemble.sh        # head.part+extra.css+body.html+app1·stamp·app2·app3·app4 → index.html
+로 합친 뒤 push 하세요.
