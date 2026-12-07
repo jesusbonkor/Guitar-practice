@@ -1,4 +1,4 @@
-# 기타 연습 수첩 — GitHub Pages 배포 기록
+# 악기 연습 수첩 — GitHub Pages 배포 기록 (저장소 이름은 예전 그대로 `Guitar-practice`)
 
 - **확정 주소: https://jesusbonkor.github.io/Guitar-practice/** (대소문자 구분: 소문자 `/guitar-practice/`는 404)
 - 저장소: https://github.com/jesusbonkor/Guitar-practice (PUBLIC)
@@ -21,6 +21,20 @@
   - **쇠공 굴리기 무대**: 「오늘 연습」 도장 버튼 아래 76px 인라인 SVG. 사람+큰 쇠공이 0→1→2→…→정상까지 약 1.1초씩 굴러가고, 공은 거리만큼 회전(볼트·이음선), 사람 다리는 걷는 동작, 완주하면 별 반짝임+깃발 흔들림. 목표 횟수 N만큼 깃발 표시(`목표 9`까지 확인). 취소하면 뒤로 돌아온다.
   - headless 390px 실측: `test-transfer.py` **68/68**(등록→도장→쇠공 0/1/2/3·취소→선생님 2561→반별 영상 A/B/C·B반 실제 업로드·재생·되돌리기→전학 A→B→퇴학), `test-move-isolation.py` **11/11**(전학·퇴학이 다른 반 기록을 건드리지 않음)
   - 검수 뒤 `kv_store` `[]` 복구, `demo-videos` 버킷 비움(올린 시험 영상 삭제 확인)
+
+- 5차 배포: 2026-12-08 08:1x KST · `27934ec` "선생님: 반별 PDF·사진 자료 올리기·크게 보기·개별 삭제, 영상 제목 수정·삭제 / 학생: 매일 12시·6시 연습 알람(.ics) / 이름 '악기 연습 수첩'"
+  - index.html 198,860 B, md5 `20511c630d9fb103e8b66cc5ca2eecbb` (로컬 = 배포판, `curl` 일치)
+  - **반별 자료(PDF·사진)**: 헤더 `📎 PDF/사진 올리기`(선생님만) → `<input type=file accept="application/pdf,image/*" multiple>` → `demo-videos` 버킷 `{반}/files/{timestamp}_{idx}.{ext}` 로 POST(x-upsert). 목록은 kv_store `c:{반}:demo:files`(JSON 배열, 최대 10개, 항목 `{url,name,kind:'pdf'|'image',size,at}`).
+    - 이미지 = 84px 미리보기 카드, 탭하면 전체 화면 라이트박스(여러 장이면 ‹ › 로 넘김, 바깥/✕/Esc 로 닫기).
+    - PDF = `📄 파일명.pdf` 카드, 탭하면 새 탭(`target=_blank rel=noopener`)으로 바로 열림(공개 URL content-type `application/pdf` 확인).
+    - 자료가 없으면 칸 자체를 그리지 않음(빈 상태 깔끔).
+  - **수정·삭제(선생님)**: 올린 영상이 있으면 영상 바로 아래 `제목 수정`(인라인 입력+저장/취소)·`영상 삭제`(두 번 눌러 확인) 버튼. 자료마다 `× 삭제`(두 번 눌러 확인) → kv_store 갱신 + Storage 객체 삭제.
+  - **반별 독립**: A/B/C 각각 `c:{반}:demo:files` 로 분리, 반 탭을 바꾸면 열린 영상·라이트박스·폼을 닫고 body 스크롤 복구.
+  - **매일 연습 알람**: 「이번 주 시범 연주」 아래 `⏰ 매일 12시·6시 연습 알람 추가` 버튼 → `instrument-practice-alarm.ics` 즉시 생성·다운로드.
+    - `BEGIN:VCALENDAR / VERSION:2.0 / PRODID:-//Guitar Practice//KR` + `VTIMEZONE Asia/Seoul(+0900)` + `BEGIN:VEVENT`×2 (`DTSTART;TZID=Asia/Seoul:…T120000`/`T180000`, 10분, `RRULE:FREQ=DAILY`, `VALARM/TRIGGER:-PT0M/ACTION:DISPLAY`), CRLF 줄바꿈.
+  - **이름 변경**: `기타 연습 수첩` → **`악기 연습 수첩`**, `기타 강습 · 주간 점검` → `악기 강습 · 주간 점검`, `🎸` → `🎵`, `.ics` 문구 `🎵 악기 연습 시간`, `악기 연습 수첩에서…`. 배포판 HTML에 `기타`/`🎸` 0건(grep). 저장소 경로·`guitar_*` localStorage 키·DB 접두어는 호환을 위해 그대로.
+  - headless 390px 실측: `test-files.py` **104/104**(로컬 = 배포판): 업로드 2개(경로 규칙·content-type·존재 확인) → 미리보기/라이트박스 → 학생 화면(삭제 버튼 없음) → B반 전환 시 안 보임 → 라이트박스 연 채 반 전환 시 닫힘 → 영상 업로드·제목 수정·2단계 삭제(키·Storage 삭제 확인) → 자료 2단계 개별 삭제 → 빈 칸 숨김 → .ics 내용 검사(120000/180000/RRULE/VALARM/CRLF/파일명) → 토스트 문구.
+  - 검수 뒤 `c:*:demo:*` 키 삭제, `demo-videos` 버킷 `A/files`·`B/files`·`C/files` 비움(루트·각 반 폴더 `[]` 확인). `c: C:stu:0`(김ㅇㅇ, 07:50 등록)은 목사님이 쓰신 실제 기록이라 건드리지 않음.
 
 ## 올린 파일 (mini-apps/guitar-practice/ 원본 그대로, md5 일치)
 | 파일 | 크기 |
