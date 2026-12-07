@@ -720,6 +720,7 @@
   @media (min-width:700px){.grapes{grid-template-columns:repeat(3,minmax(0,1fr))}}
   @media (min-width:980px){.grapes{grid-template-columns:repeat(4,minmax(0,1fr))}}
   @media (min-width:1200px){.grapes{grid-template-columns:repeat(5,minmax(0,1fr))}}
+  @media (min-width:1200px){.roster{grid-template-columns:repeat(3,minmax(0,1fr))}}
   .gcard{
     background:var(--card);border:1px solid var(--rule);border-radius:14px;
     padding:8px 6px 10px;box-shadow:var(--shadow);text-align:center;
@@ -1727,6 +1728,7 @@ function paintCard(i){
   }
 
   c.recBtn.disabled = !editable;
+  c.recBtn.hidden = !editable;
   c.recNote.hidden = !editable;
   c.again.hidden = !editable;
   c.delBtn.hidden = !editable;
@@ -2191,6 +2193,7 @@ function paintAudio(i){
   if (!meta && !data){
     c.empty.hidden = false;
     c.has.hidden = true;
+    c.rec.hidden = !canEdit(i);
     c.fill.style.width = '0%';
     c.durTotal = 0;
     c.dur.textContent = '0:00';
@@ -2199,6 +2202,7 @@ function paintAudio(i){
     syncIcons();
     return;
   }
+  c.rec.hidden = false;
   c.empty.hidden = true;
   c.has.hidden = false;
   c.when.textContent = (meta && meta.time ? fmtWhen(meta.time) + ' 녹음' : '녹음 있음');
@@ -2654,7 +2658,10 @@ function grapeSVG(stats, name){
   if (R < 1){ R = 1; sum = 0; widths = [1]; }
   else { for (var k = 0; k < R; k++) widths.push(R - k); }
   var extra = n - sum;
-  for (var e = 0; e < extra; e++) widths[e % widths.length] += 1;
+  for (var e = 0; e < extra; e++){
+    if (widths.length > 1) widths[1 + (e % (widths.length - 1))] += 1;
+    else widths[0] += 1;
+  }
 
   var VBW = 118, VH = 132, y0 = 44, r = 6.1, dx = 13.2, dy = 12.3;
   var alive = 0;
@@ -2685,7 +2692,7 @@ function grapeSVG(stats, name){
       } else if (st.cnt > 0){
         o += '<circle cx="' + cx + '" cy="' + cyy + '" r="' + r + '" fill="#b083cc" fill-opacity=".38" stroke="#b083cc" stroke-width="1" stroke-opacity=".85"/>';
       } else {
-        o += '<circle cx="' + cx + '" cy="' + cyy + '" r="' + r + '" fill="none" stroke="#cbb8da" stroke-width="1.1" stroke-dasharray="2 2"/>';
+        o += '<circle cx="' + cx + '" cy="' + cyy + '" r="' + r + '" fill="none" stroke="#bda2d2" stroke-width="1.2" stroke-dasharray="2.2 2.2"/>';
       }
       o += '</g>';
     }
