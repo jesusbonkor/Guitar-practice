@@ -101,3 +101,19 @@
 ## 다음 단계 (아직 안 함)
 - 도장·녹음은 아직 방문자 브라우저(localStorage)에만 저장 → 학생끼리 공유 저장은 Supabase 연결 후.
 - 상단 "내 이번 주 현황 정리해 줘"(`prompt:` 링크)는 피클 앱 전용이라 일반 웹에서는 무동작 → Supabase 단계에서 숨기거나 문구 정리.
+
+- 9차 배포: 2026-12-08 14:2x KST · `7c97a87` "세로 화면 한글 문장 잘림 전수 교정 · 기본 과제 문구 제거 · 시범 연주 칸 '이번 주 과제 설명'"
+  - index.html **223,571 B**, md5 `175387039afe388f1081eb91bf66c0fe` (로컬 = 배포판, `curl` 3회 일치 · Pages `status: built` = `7c97a87` · HTTP 200)
+  - **한글 어절 줄바꿈**: `body{word-break:keep-all;overflow-wrap:break-word}` — 좁은 세로 화면에서 `「영일만 / 친구」` 처럼 단어가 쪼개지지 않고, 한 단어가 칸보다 길 때만 단어 안에서 꺾인다.
+  - **실제로 잘려 안 보이던 곳(수정 전 실측)**:
+    - `.dp-sub`(시범 연주 부제) — 360px 에서 327px 폭 글자가 226px 칸에 들어가 잘림 → 말줄임표 제거, 여러 줄 표시
+    - `.df-name`(자료 PDF 파일명) — 271px 글자가 166px 에서 잘림 → 두 줄까지 표시 + `title` 로 전체 이름
+    - `.df-fallback`(사진 대체 글자) `break-all` → `keep-all`+`anywhere`
+    - `.demo-tools` 단추 3개가 카드 오른쪽으로 2px 넘침 → `flex-wrap`
+    - 과제 입력칸(`input`)이 한 줄이라 긴 과제가 잘림 → 내용만큼 늘어나는 `textarea`(자동 높이)
+    - 평가 한마디(`input` 60자)가 한 줄에서 잘림 → 여러 줄 `textarea`(자동 높이)
+  - **기본 과제 문구 제거**: `DEFAULT_HW` 삭제(빈 값). 적힌 과제가 없으면 카드에 `.hw` 줄을 그리지 않고, 읽기 전용 카드는 `.hw-text`(줄바꿈 글자)로, 적을 수 있는 사람에게만 `＋ 과제 넣기`. 예전 기본값이 저장된 `c:*:stu:N:hw` 값은 `hwOf()` 에서 빈 과제로 처리(DB 무변경).
+  - **이번 주 과제 설명**(`c:{반}:demo:desc`, 최대 120자): 「이번 주 시범 연주」 칸에서 선생님만 `✎ 이번 주 과제 설명 적기` → 여러 줄 입력 → `저장 / 지우기 / 닫기`. 있으면 학생·선생님 모두에게 keep-all 로 표시, 없으면 학생 화면에는 아무것도 그리지 않고 선생님에게만 단추.
+  - headless 실측(모두 **목 Supabase** — 운영 DB 무변경): `test-ko-wrap.py` 신설 **327/327**(360×800·390×844 × 라이트/다크 × 입장·등록·수첩 열기·본인 확인·선생님 주간·학생 주간·시범 연주/자료/외부링크 폼·평가/반옮기기/일정 시트·월말·빈 반·과제 설명 있음/없음/고치기/지우기), `test-vertical-names.py` 127/127, `test-sched.py` 72/72. 320×640·360·390 추가 계측에서 keep-all 위반 0 · 잘림 0 · 가로 넘침 0.
+  - 배포판 **읽기 전용 스모크 12/12**(`build/tmp/smoke-live-readonly.py`, GET 외 POST/PATCH/DELETE 는 라우팅에서 전부 차단): 입장·선생님 주간 정상, 실제 A반 3명 카드에 과제 줄 없음(변장수 님의 옛 기본값도 숨김), JS 오류 0, 쓰기 요청 0건.
+  - ⚠️ 데이터 메모: 이번 작업 중(8차 배포 뒤) `test-files.py`/`test-files-extra.py` 를 **운영 주소로 잘못 실행**해 두 스크립트의 정리 단계가 `c:{A,B,C}:demo:{files,videoUrl,videoTitle,url,title}` 키와 `demo-videos` 버킷의 `{반}/files/*`·루트 미디어 파일을 지웠다(학생 학습 기록 `stu/tick/cnt/eval` 은 시험이 읽기만 함). 실패한 실행이 남긴 시험 산출물(`c:A:demo:files`+`A/files/*test-file*`)은 즉시 삭제해 현재 `c:*:demo:*` 0건·버킷 빈 상태. **선생님이 올려 두었던 시범 영상·자료·외부 링크가 있었다면 다시 올려야 한다.** 같은 사고를 막으려 `test-files.py`·`test-files-extra.py`·`test-live.py`·`test-transfer.py`·`test-move-isolation.py` 에 `ALLOW_LIVE=1` 없이는 운영 주소로 실행되지 않는 가드를 넣었다.
