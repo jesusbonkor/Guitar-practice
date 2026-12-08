@@ -64,6 +64,19 @@
   - 검수 뒤 운영 `kv_store` 4키(`c:C:stu:0:name`=김ㅇㅇ, `:phone`, `c:C:cnt:0:2026-12-08`, `c:C:cntTime:0:2026-12-08`) 변화 없음 — 일정 키는 만들지 않았고(미설정 = 기본값 표시) 목사님이 필요할 때 화면에서 저장하시면 된다.
   - 스크린샷: `/workspace/browser/sched-01-landing.png`, `sched-02-week-foot-student.png`(정리 후 주간 안내), `sched-04-month-foot.png`, `sched-06-sheet-default.png`, `sched-08-sheet-changed.png`, `sched-07-sheet-error.png`, `sched-09-teacher-saved.png`, `sched-10-student-synced.png`, `sched-11-teacher-B.png`, `sched-12-student-B.png`, `sched-13-360-foot.png`, `sched-14-sheet-dark.png`, `sched-20-desktop-week.png`, `sched-31-live-teacher.png`(배포판), `sched-32-live-sheet.png`(배포판)
 
+- 8차 배포: 2026-12-08 13:4x KST · `724f691` "세로 화면 학생 이름 표시 수정: 이름 칸 최소 폭·말줄임표, 도장 자리만 비우기, 반 전환/새로고침이 동기화와 겹쳐도 읽기 유지, 반별 학생 수 표시"
+  - index.html 214,007 B, md5 `214d549f3d9d0e51fa99ddf33fe715dc` (로컬 = 배포판, `curl` 일치 · Pages `status: built`)
+  - **원인 1 (실제 버그, 재현·수정)**: 15초 자동 동기화와 반 전환/새로고침이 겹치면 `fullLoad()` 가 `syncing` 을 보고 **아무것도 읽지 않은 채 즉시 false** 를 돌려줬다. 그 결과 선생님 모드에서 반을 바꾸면 카드·이름이 하나도 안 뜨고(지연 목으로 9초 넘게 빈 화면 재현), 다음 전체 동기화(최대 60초)나 수동 새로고침 전까지 그대로였다. 같은 상황에서 `처음 왔어요` 등록은 명단이 빈 채로 0번 자리를 골라 **다른 학생 기록을 덮어쓸 수 있었다**.
+    - 고침: `fullLoad()` 가 진행 중인 읽기(전체 읽기·짧은 폴 모두) 뒤로 **줄을 세워** 반드시 실행되게 하고(`loadPromise`/`queuedLoad` + `syncing` 대기), `pollOnce` 는 `loadedCls !== cls` 면 짧은 폴 대신 전체 읽기, 등록은 명단을 읽은 뒤에만(`loadedCls === cls`) 수행, 새로고침 토스트는 실제 성공 여부(`lastLoadOk`)대로.
+  - **원인 2 (레이아웃)**: 카드 이름 줄이 `padding-right:70px`(평가 도장 자리)을 **도장이 없을 때도** 비우고 `min-width:0` 이라, 좁은 세로 화면에서 이름 칸이 계속 줄어들었다(320px 이하·분할 화면에서 30~60px까지). 긴 이름은 글자 중간에서 잘렸다.
+    - 고침: 도장이 있을 때만(`.card.hasmark`) 70px 비움 → 도장 없는 카드는 이름 칸이 142px→213px(360px 기준)로 넓어짐. `.ctop` 에 `flex-wrap:wrap`, `.name{flex:1 1 96px;min-width:96px;text-overflow:ellipsis}` — 이름 칸은 **항상 96px 이상**이고 공간이 모자라면 `/7` 개수가 아랫줄로 내려간다. 긴 이름은 `김가나다라마바사아자…` 처럼 말줄임표.
+    - 월말 포도송이 `.gname` 은 한 줄 nowrap → **두 줄까지** 표시(긴 이름도 끝까지 보임).
+  - **원인 3 (분실 방지 UX)**: 반 칩에 **학생 수**를 표시(`A반 · 3명` / `B반` / `C반 · 1명`, `c:*:stu:*:phone` 키 1회 읽기). 고른 반에 학생이 없는데 다른 반에 있으면 `B반에는 아직 등록된 이름이 없어요. A반에 3명이 있어요 — 위에서 A반을 눌러 보세요.` 로 안내. (기본 반이 A반이라 C반 학생이 안 보이던 상황 방지)
+  - 새 검수 `test-vertical-names.py` **127/127**: 360×800·390×844·320×640 × 라이트/다크에서 입장 이름 목록(6명)·선생님 주간·학생 주간 카드의 이름 칸 ≥96px·글자 있음·도장 겹침 0·이름 줄 가로 넘침 0·명암 대비 ≥3:1·긴 이름+도장·포도송이 두 줄·폴링 중 반 전환/새로고침·안 읽은 반 등록 시 0번 자리 보존.
+  - 기존 검수 `test-sched.py` **72/72** (목 Supabase) 재통과. `test-files.py`·`test-transfer.py`·`test-move-isolation.py` 는 운영 DB에 쓰는 검사라 이번에는 돌리지 않았다.
+  - 배포판 읽기 전용 스모크 8/8: 로드·반 칩 실제 인원(A반 3명·C반 1명)·선생님 입장·C반 `김ㅇㅇ`·A반 `신영철`/`임 차영`/`변장수` 이름 폭 212px 이상·**kv_store 쓰기 요청 0건**·JS 오류 없음.
+  - 스크린샷: `work/guitar-practice-web/build/shots-vertical/` (landing/teacher-week/student-week/month × 360·390·320 × light/dark, `live-landing-360.png`, `live-teacher-A-360.png`)
+
 ## 올린 파일 (mini-apps/guitar-practice/ 원본 그대로, md5 일치)
 | 파일 | 크기 |
 |---|---|
