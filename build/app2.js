@@ -601,6 +601,7 @@ function paintWeekHeader(){
     : a.getFullYear() + '–' + b.getFullYear() + '년';
   $('weekSub').textContent = yr + ' · ' + clsName() + ' · ' + schedLine();
   if ($('weekSchedBtn')) $('weekSchedBtn').hidden = !isTeacher();
+  if ($('entryBtn')) $('entryBtn').hidden = !isTeacher();
   $('backToday').hidden = weekOffset === 0;
   $('ledgerLabel').textContent = weekOffset === 0 ? '이번 주 도장' : '이 주 도장';
   $('totalMinLabel').textContent = weekOffset === 0 ? '이번 주 전체 연습' : '이 주 전체 연습';

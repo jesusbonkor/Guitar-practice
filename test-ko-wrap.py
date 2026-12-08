@@ -9,6 +9,7 @@ mock_supabase.MockKV 로 브라우저 안에서만 도는 가짜 저장소로 �
 import json, os, sys
 from playwright.sync_api import sync_playwright
 from mock_supabase import MockKV
+from entry_pin_util import pass_entry, pass_entry_any
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 URL = 'file://' + os.path.join(BASE, 'index.html')
@@ -133,6 +134,7 @@ def open_teacher(pg):
 
 def open_student(pg, phone='1000'):
     pg.click('#lGoOpen')
+    pass_entry_any(pg)
     pg.wait_for_selector('#lNameList .lname-tx', timeout=15000)
     pg.locator('#lNameList .lname').first.click()
     pg.fill('#lAuthPhone', phone)
@@ -177,9 +179,9 @@ with sync_playwright() as p:
             chk('%s 입장 · 안내 문구 온전' % tag, '친구들 도장도 함께 보입니다' in lnote, lnote)
             if scheme == 'light':
                 shot(pg, 'landing-%s.png' % tag0)
-            pg.click('#lGoReg'); pg.wait_for_timeout(250)
+            pg.click('#lGoReg'); pass_entry_any(pg); pg.wait_for_timeout(250)
             scan(pg, tag + ' 등록')
-            pg.click('#lRegBack'); pg.click('#lGoOpen'); pg.wait_for_timeout(700)
+            pg.click('#lRegBack'); pg.click('#lGoOpen'); pass_entry_any(pg); pg.wait_for_timeout(700)
             scan(pg, tag + ' 수첩 열기')
             pg.locator('#lNameList .lname').first.click(); pg.wait_for_timeout(250)
             scan(pg, tag + ' 본인 확인')

@@ -11,6 +11,7 @@ import json, os, re, sys, functools, http.server, socketserver, threading, urlli
 sys.path.insert(0, '/workspace/work/guitar-practice-web')
 from playwright.sync_api import sync_playwright
 from mock_supabase import MockKV
+from entry_pin_util import pass_entry, pass_entry_any
 
 LOCAL = os.environ.get('LOCAL', '1')
 if LOCAL:
@@ -83,8 +84,10 @@ with sync_playwright() as p:
 
     def login_student(pg, name, last4, cls='A'):
         pg.click('#lGoOpen')
+        pass_entry_any(pg)
         if cls != 'A':
             pg.click('#lOpenClassBar .cls-chip[data-cls="%s"]' % cls)
+            pass_entry_any(pg)
             pg.wait_for_timeout(1500)
         pg.wait_for_selector('#lNameList .lname', timeout=10000)
         pg.locator('#lNameList .lname', has_text=name).first.click()
@@ -97,6 +100,7 @@ with sync_playwright() as p:
     def login_teacher(pg, cls=None):
         if cls:
             pg.click('#lGoOpen')
+            pass_entry(pg, cls)
             pg.wait_for_timeout(200)
             pg.click('#lOpenBack')
             pg.wait_for_timeout(200)

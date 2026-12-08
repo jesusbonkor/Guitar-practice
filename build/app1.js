@@ -379,6 +379,54 @@ function schedLine(c){
   return (d ? d + ' ' : '') + schedTimeText(sc);
 }
 
+/* ═══════════════ 반별 입장 번호 (c:{반}:entry:pin) ═══════════════
+   학생이 반을 열 때 넣는 4자리 번호. 반마다 따로 있고 선생님 모드에서 바꾼다.
+   저장된 값이 없으면 A반 1111 · B반 2222 · C반 3333.
+   이 기기가 어느 반 번호를 넣었는지는 localStorage 에 그 번호 그대로 기억해 두어,
+   선생님이 번호를 바꾸면 지난 번호와 달라져 새 번호를 다시 묻게 된다. */
+var ENTRY_DEF = { A: '1111', B: '2222', C: '3333' };
+var entryPins = {};        /* DB에서 읽은 반별 번호 (없는 반은 기본값을 쓴다) */
+var entryPinsOk = false;   /* DB 읽기에 성공했는지 — 못 읽으면 잠그지 않는다 */
+
+function entryPinKey(c){ return 'c:' + c + ':entry:pin'; }
+function entryAuthKey(c){ return 'guitar_entry_' + c; }
+function entryPinOf(c){
+  var v = entryPins[c];
+  v = (v === undefined || v === null) ? '' : String(v).trim();
+  return /^[0-9]{4}$/.test(v) ? v : (ENTRY_DEF[c] || '');
+}
+function entrySavedOf(c){ return recall(entryAuthKey(c)); }
+function entryUnlocked(c){ var v = entrySavedOf(c); return !!v && v === entryPinOf(c); }
+
+/* 세 반의 번호를 한 번에 읽는다(작은 읽기 1번) */
+function loadEntryPins(){
+  var rx = /^c:([ABC]):entry:pin$/;
+  return fetch(TABLE + '?select=key,value&key=like.' + encodeURIComponent('c:*:entry:pin'),
+               { headers: hdr(), cache:'no-store' })
+    .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function(rows){
+      var p = {};
+      for (var i = 0; i < (rows || []).length; i++){
+        var m = rx.exec(rows[i].key || '');
+        if (m) p[m[1]] = rows[i].value;
+      }
+      entryPins = p;
+      entryPinsOk = true;
+      return p;
+    })
+    .catch(function(){ entryPinsOk = false; return entryPins; });
+}
+
+/* 반 하나를 열기 전 관문 — 이 기기가 그 반의 지금 번호를 넣었으면 그대로 통과 */
+function enterClass(c, then){
+  if (isTeacher()){ then(); return; }
+  loadEntryPins().then(function(){
+    if (!entryPinsOk){ then(); return; }        /* 저장소를 못 읽으면 잠그지 않는다(수첩도 못 여는 상황) */
+    if (entryUnlocked(c)){ then(); return; }
+    openEntryPin(c, then);
+  });
+}
+
 /* ═══════════════ 학생 정보 ═══════════════ */
 function phoneOf(i){ return normPhone(store.get(phoneKey(i))); }
 function isReg(i){ return !!phoneOf(i); }

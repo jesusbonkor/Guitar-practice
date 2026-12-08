@@ -9,6 +9,7 @@
 import json, math, os, sys
 from playwright.sync_api import sync_playwright
 from mock_supabase import MockKV
+from entry_pin_util import pass_entry, pass_entry_any
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 URL = 'file://' + os.path.join(BASE, 'index.html')
@@ -116,6 +117,7 @@ with sync_playwright() as p:
 
             # ── 1) 입장: 이미 등록했어요 이름 목록
             pg.click('#lGoOpen')
+            pass_entry_any(pg)
             pg.wait_for_selector('#lNameList .lname-tx', timeout=10000)
             chips = pg.evaluate("""Array.from(document.querySelectorAll('#lOpenClassBar .cls-chip')).map(e =>
                 ((e.querySelector('.cl-name') || {}).textContent || '') + ' ' + ((e.querySelector('.cl-num') || {}).textContent || ''))""")
@@ -157,7 +159,7 @@ with sync_playwright() as p:
             # ── 4) 학생 모드(내 카드 + 친구들)
             pg.click('#tabWeek'); pg.wait_for_timeout(200)
             pg.click('#changeMe'); pg.wait_for_timeout(300)
-            pg.click('#lGoOpen'); pg.wait_for_timeout(600)
+            pg.click('#lGoOpen'); pass_entry_any(pg); pg.wait_for_timeout(600)
             pg.locator('#lNameList .lname').first.click(); pg.wait_for_timeout(300)
             pg.fill('#lAuthPhone', '1000'); pg.click('#lAuthOk')
             pg.wait_for_timeout(1200)
@@ -218,8 +220,9 @@ with sync_playwright() as p:
     ctx = br.new_context(viewport={'width': 360, 'height': 800}, locale='ko-KR', timezone_id='Asia/Seoul')
     pg = ctx.new_page(); kv2.install(pg)
     pg.goto(URL, wait_until='load'); pg.wait_for_timeout(300)
-    pg.click('#lGoReg')
+    pg.click('#lGoReg'); pass_entry_any(pg)
     pg.locator('#lRegClassBar .cls-chip[data-cls="C"]').click()   # C반은 아직 안 읽음
+    pass_entry_any(pg)
     pg.fill('#lRegName', '새학생')
     pg.fill('#lRegPhone', '01077778888')
     pg.click('#lRegOk')

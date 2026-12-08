@@ -72,6 +72,19 @@ with sync_playwright() as p:
     shot1 = os.path.join(SHOT, 'live-landing-360.png')
     pg.screenshot(path=shot1, full_page=True)
 
+    # 반별 입장 번호 — 학생 창이 뜨는지(읽기만: 반 번호 GET 1번)
+    pg.click('#lGoOpen')
+    pg.wait_for_selector('#entryModal:not([hidden])', timeout=8000)
+    chk('배포판 반 입장 번호 창(학생)', pg.inner_text('#entryTitle').endswith('반 입장 번호'),
+        pg.inner_text('#entryTitle'))
+    chk('입장 번호는 4자리 입력칸', pg.get_attribute('#entryPin', 'maxlength') == '4',
+        pg.get_attribute('#entryPin', 'maxlength'))
+    d = pg.evaluate(SCAN)
+    chk('입장 번호 창 · 잘린 문장 없음', not d['clip'], d['clip'][:3])
+    pg.screenshot(path=os.path.join(SHOT, 'live-entry-pin-360.png'), full_page=True)
+    pg.click('#entryCancel'); pg.wait_for_timeout(300)
+    chk('번호 없이 닫으면 입장 화면 그대로', pg.locator('#lHome').is_visible())
+
     # 선생님 로그인은 localStorage 만 바꾸고 읽기(GET)만 한다
     pg.click('#lGoTeacher'); pg.fill('#lTPin', '2561'); pg.click('#lTOk')
     pg.wait_for_timeout(2500)
@@ -101,6 +114,19 @@ with sync_playwright() as p:
     chk('배포판에 「퇴학」·「＋ 과제 넣기」 없음', tl.get('old') is False and tl.get('hwAdd') == 0, tl)
     chk('과제 설명 영역(적기 단추 또는 설명) 있음',
         pg.locator('#demoDescAdd').count() == 1 or pg.locator('#demoDescBox').count() == 1)
+
+    # 선생님 🔑 입장 번호 창 (보기만, 저장 안 누름)
+    chk('선생님에게 🔑 입장 번호 단추 보임', pg.locator('#entryBtn').is_visible())
+    pg.click('#entryBtn')
+    pg.wait_for_selector('#entrySetModal:not([hidden])', timeout=8000)
+    pg.wait_for_timeout(700)
+    pins = {c: pg.input_value('#entryPinRows .pinrow[data-cls="%s"] input' % c) for c in ('A', 'B', 'C')}
+    chk('설정 창에 A·B·C 세 반 번호(4자리)',
+        pg.locator('#entryPinRows .pinrow').count() == 3 and all(len(v) == 4 and v.isdigit() for v in pins.values()),
+        pins)
+    pg.screenshot(path=os.path.join(SHOT, 'live-teacher-entry-pins-360.png'), full_page=True)
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+    chk('ESC 로 설정 창 닫힘', not pg.locator('#entrySetModal').is_visible())
     shot2 = os.path.join(SHOT, 'live-teacher-360.png')
     pg.screenshot(path=shot2, full_page=True)
     chk('JS 오류 없음', not errs, errs[:3])

@@ -15,6 +15,7 @@ import json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 from mock_supabase import MockKV
+from entry_pin_util import pass_entry, pass_entry_any
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 URL = 'file://' + os.path.join(BASE, 'index.html')
@@ -251,7 +252,7 @@ with sync_playwright() as p:
             scan(pg, tag + ' 입장')
             if not big:
                 shot(pg, 'landing-%dx%d.png' % (vw, vh))
-            pg.click('#lGoReg'); pg.wait_for_timeout(300); font(pg, big)
+            pg.click('#lGoReg'); pass_entry_any(pg); pg.wait_for_timeout(300); font(pg, big)
             scan(pg, tag + ' 등록')
             reg = pg.evaluate(CHIP % '#lRegClassBar')
             chk('%s 등록 · 반 칩 3개가 두 줄(반 이름/인원)' % tag,
