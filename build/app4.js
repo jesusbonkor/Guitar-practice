@@ -157,7 +157,7 @@ function makeClsChip(c, onClick){
   return b;
 }
 
-/* 지금 연 수첩의 반은 화면에 있는 명단이 가장 정확하다(등록·퇴학이 바로 반영) */
+/* 지금 연 수첩의 반은 화면에 있는 명단이 가장 정확하다(등록·내보내기가 바로 반영) */
 function liveClassCount(c){
   if (loadedCls === c){
     var n = 0;
@@ -433,7 +433,7 @@ function afterIdentity(){
 }
 
 
-/* ═══════════════ 선생님: 전학(반 옮기기) · 퇴학(내보내기) ═══════════════ */
+/* ═══════════════ 선생님: 반 옮기기 · 내보내기 ═══════════════ */
 function classPrefixOf(c){ return 'c:' + c + ':'; }
 
 /* 'c:A:cnt:3:2026-12-08' → 3 (그 반의 학생 자리 번호). 학생 키가 아니면 -1 */
@@ -727,16 +727,17 @@ function doMove(){
   }, 40);
 }
 
-/* ── 퇴학(내보내기): 두 번 눌러 확인, 그 자리의 기록을 모두 지운다 ── */
+/* ── 내보내기: 두 번 눌러 확인, 그 자리의 기록을 모두 지운다 ── */
 function resetRegistration(i){
   if (!isTeacher() || moving) return;
   var c = cards[i];
   if (!c) return;
-  var label = '퇴학(내보내기)';
+  var label = '내보내기';
   if (!c.resetBtn._armed){
     c.resetBtn._armed = true;
     c.resetBtn.classList.add('warn');
-    c.resetBtn.textContent = '정말 내보낼까요?';
+    c.resetBtn.textContent = '정말요?';
+    toast(nameOf(i) + ' 학생을 반 명단에서 내보낼까요? (연습 기록도 함께 지워집니다)', 4200);
     clearTimeout(c.resetBtn._t);
     c.resetBtn._t = setTimeout(function(){
       c.resetBtn._armed = false;

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""전학(반 옮기기)·퇴학(내보내기)·쇠공 굴리기 무대 — headless Chromium 390px 실측
+"""반 옮기기·내보내기·쇠공 굴리기 무대 — headless Chromium 390px 실측
 
 사용:
   python3 test-transfer.py                 # 배포판(깃허브 페이지스)
@@ -204,7 +204,7 @@ with sync_playwright() as p:
     wait_quiet(page, 900)
     ctx.close()
 
-    # ─────────── 2단계: 선생님 — 전학 → 퇴학 ───────────
+    # ─────────── 2단계: 선생님 — 반 옮기기 → 내보내기 ───────────
     ctx2 = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2,
                          locale='ko-KR', timezone_id='Asia/Seoul')
     page = ctx2.new_page()
@@ -227,7 +227,7 @@ with sync_playwright() as p:
     chk('선생님 모드 진입', '선생님 모드' in page.inner_text('#whoName'), page.inner_text('#whoName'))
     chk('A반에 학생 카드 보임', page.locator('#roster .card[data-i="0"]').count() == 1)
     chk('반 옮기기 버튼 있음', page.locator('#roster .card[data-i="0"] .move-btn').inner_text() == '반 옮기기')
-    chk('퇴학(내보내기) 버튼 이름', page.locator('#roster .card[data-i="0"] .phone-reset').inner_text() == '퇴학(내보내기)',
+    chk('내보내기 버튼 이름', page.locator('#roster .card[data-i="0"] .phone-reset').inner_text() == '내보내기',
         page.locator('#roster .card[data-i="0"] .phone-reset').inner_text())
 
     # ── 반별 시범 연주 ──
@@ -352,11 +352,11 @@ with sync_playwright() as p:
         page.locator('#roster .card[data-i="0"] .eval-btn').inner_text())
     page.screenshot(path=SHOT + '/move-after-B.png')
 
-    # 퇴학: 두 번 클릭
+    # 내보내기: 두 번 클릭
     page.click('#roster .card[data-i="0"] .phone-reset')
     page.wait_for_timeout(250)
     armed = page.inner_text('#roster .card[data-i="0"] .phone-reset')
-    chk('1차 클릭: 정말 내보낼까요?', armed == '정말 내보낼까요?', armed)
+    chk('1차 클릭: 정말요?', armed == '정말요?', armed)
     page.locator('#roster .card[data-i="0"]').screenshot(path=SHOT + '/export-armed.png')
     page.click('#roster .card[data-i="0"] .phone-reset')
     page.wait_for_timeout(2500)

@@ -194,30 +194,16 @@
   .count.full b{color:var(--stamp)}
   .count-min{margin-left:2px;font-size:11px;font-weight:700;color:var(--stamp-2);white-space:nowrap}
 
-  .hw{display:flex;align-items:flex-start;gap:6px;margin-top:4px;min-width:0}
+  .hw{display:flex;align-items:flex-start;gap:6px;margin-top:5px;min-width:0}
   .hw-label{
     flex:none;margin-top:1px;font-size:10px;font-weight:800;letter-spacing:.05em;color:var(--ink-3);
     border:1px solid var(--rule-2);border-radius:4px;padding:2px 5px;
   }
-  .hw-input{
-    flex:1;min-width:0;display:block;font-family:inherit;font-size:13.5px;line-height:1.45;
-    color:var(--ink-2);background:transparent;resize:none;overflow:hidden;field-sizing:content;
-    border:none;border-bottom:1.5px dashed transparent;padding:3px 0;border-radius:0;
-    word-break:keep-all;overflow-wrap:break-word;
-  }
-  .hw-input:focus{outline:none;border-bottom-color:var(--stamp-2)}
-  /* 읽기 전용 카드의 과제는 입력칸 대신 줄바꿈되는 글자로 (긴 과제도 잘리지 않게) */
+  /* 예전에 적어 둔 과제는 읽기 전용 글자로만(긴 과제도 잘리지 않게) */
   .hw-text{
     flex:1;min-width:0;padding:3px 0;font-size:13.5px;line-height:1.45;color:var(--ink-2);
     word-break:keep-all;overflow-wrap:break-word;
   }
-  /* 과제가 비어 있을 때: 그 줄은 숨기고, 적을 수 있는 사람에게만 작은 단추 */
-  .hw-add{
-    display:inline-flex;align-items:center;margin-top:4px;min-height:28px;padding:0 9px;
-    border:1px dashed var(--rule-2);border-radius:8px;background:transparent;
-    color:var(--ink-3);font-family:inherit;font-size:11px;font-weight:700;cursor:pointer;
-  }
-  .hw-add:active{background:var(--card-2);color:var(--ink-2)}
 
   .days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;margin-top:9px}
   .day{display:flex;flex-direction:column;align-items:center;min-width:0}

@@ -194,30 +194,16 @@
   .count.full b{color:var(--stamp)}
   .count-min{margin-left:2px;font-size:11px;font-weight:700;color:var(--stamp-2);white-space:nowrap}
 
-  .hw{display:flex;align-items:flex-start;gap:6px;margin-top:4px;min-width:0}
+  .hw{display:flex;align-items:flex-start;gap:6px;margin-top:5px;min-width:0}
   .hw-label{
     flex:none;margin-top:1px;font-size:10px;font-weight:800;letter-spacing:.05em;color:var(--ink-3);
     border:1px solid var(--rule-2);border-radius:4px;padding:2px 5px;
   }
-  .hw-input{
-    flex:1;min-width:0;display:block;font-family:inherit;font-size:13.5px;line-height:1.45;
-    color:var(--ink-2);background:transparent;resize:none;overflow:hidden;field-sizing:content;
-    border:none;border-bottom:1.5px dashed transparent;padding:3px 0;border-radius:0;
-    word-break:keep-all;overflow-wrap:break-word;
-  }
-  .hw-input:focus{outline:none;border-bottom-color:var(--stamp-2)}
-  /* 읽기 전용 카드의 과제는 입력칸 대신 줄바꿈되는 글자로 (긴 과제도 잘리지 않게) */
+  /* 예전에 적어 둔 과제는 읽기 전용 글자로만(긴 과제도 잘리지 않게) */
   .hw-text{
     flex:1;min-width:0;padding:3px 0;font-size:13.5px;line-height:1.45;color:var(--ink-2);
     word-break:keep-all;overflow-wrap:break-word;
   }
-  /* 과제가 비어 있을 때: 그 줄은 숨기고, 적을 수 있는 사람에게만 작은 단추 */
-  .hw-add{
-    display:inline-flex;align-items:center;margin-top:4px;min-height:28px;padding:0 9px;
-    border:1px dashed var(--rule-2);border-radius:8px;background:transparent;
-    color:var(--ink-3);font-family:inherit;font-size:11px;font-weight:700;cursor:pointer;
-  }
-  .hw-add:active{background:var(--card-2);color:var(--ink-2)}
 
   .days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;margin-top:9px}
   .day{display:flex;flex-direction:column;align-items:center;min-width:0}
@@ -729,23 +715,33 @@
   #scrAuth .demo-input{margin-top:10px}
   #scrTeacher .demo-input{margin-top:10px}
 
-  /* ───────── 카드: 선생님 줄 ───────── */
-  .trow{display:flex;align-items:center;gap:8px;margin:6px 0 2px;flex-wrap:wrap}
-  .eval-btn{
-    min-height:36px;padding:0 12px;border-radius:10px;font-family:inherit;
-    border:1.5px solid var(--stamp);background:var(--stamp-soft);color:var(--stamp);
-    font-size:12.5px;font-weight:800;cursor:pointer;
+  /* ───────── 카드: 선생님 줄 ─────────
+     이름 줄 아래 ① 전화번호 한 줄 ② 「평가 도장 찍기」 한 줄 ③ 「반 옮기기」·「내보내기」 두 칸 */
+  .trow{display:flex;flex-direction:column;align-items:stretch;gap:6px;margin:7px 0 3px;min-width:0}
+  .phone-row{display:flex;align-items:center;gap:5px;min-width:0;line-height:1.3}
+  .phone-row .ph-label{
+    flex:none;font-size:10px;font-weight:800;letter-spacing:.04em;color:var(--ink-3);
+    border:1px solid var(--rule-2);border-radius:4px;padding:1px 5px;
   }
-  .eval-btn.set{background:var(--stamp);color:var(--card)}
-  .phone-row{display:flex;align-items:center;gap:6px;margin-left:auto;font-size:11px;color:var(--ink-3)}
-  .phone-row b{font-weight:800;color:var(--ink-2);font-variant-numeric:tabular-nums}
-  .phone-reset{
-    min-height:28px;padding:0 8px;border-radius:8px;border:1px solid var(--rule-2);
-    background:transparent;color:var(--ink-3);font-family:inherit;font-size:10.5px;font-weight:700;cursor:pointer;
+  .phone-row b{
+    min-width:0;font-size:11.5px;font-weight:800;color:var(--ink-2);
+    font-variant-numeric:tabular-nums;word-break:keep-all;overflow-wrap:anywhere;
   }
+  .tbtns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;min-width:0}
+  .tbtns .eval-btn,.tbtns .move-btn,.tbtns .phone-reset{
+    display:inline-flex;align-items:center;justify-content:center;
+    width:100%;min-width:0;min-height:40px;padding:0 8px;border-radius:10px;
+    font-family:inherit;font-size:12.5px;font-weight:800;line-height:1.2;
+    white-space:nowrap;word-break:keep-all;cursor:pointer;
+  }
+  .tbtns .eval-btn{grid-column:1 / -1;border:1.5px solid var(--stamp);background:var(--stamp-soft);color:var(--stamp)}
+  .tbtns .eval-btn.set{background:var(--stamp);color:var(--card)}
+  .tbtns .move-btn{border:1.5px solid var(--rule-2);background:var(--card-2);color:var(--ink-2)}
+  .tbtns .move-btn:active{background:var(--field)}
+  .tbtns .phone-reset{border:1.5px solid var(--rule-2);background:var(--card);color:var(--ink-3)}
+  .tbtns .phone-reset.warn{color:var(--stamp);border-color:var(--stamp);background:var(--stamp-soft)}
   .card.ro .stampbtn{pointer-events:none;opacity:.9}
   .card.ro .name{background:transparent}
-  .card.ro .hw-input{background:transparent;border-color:transparent;color:var(--ink-2)}
   .card.ro .rec-actions{display:none}
 
   /* ───────── 빈 자리 접기 ───────── */
@@ -1059,13 +1055,6 @@
   }
 
   /* ───────── 선생님: 반 옮기기 시트 ───────── */
-  .move-btn{
-    min-height:36px;padding:0 11px;border-radius:10px;font-family:inherit;
-    border:1.5px solid var(--rule-2);background:var(--card-2);color:var(--ink-2);
-    font-size:12.5px;font-weight:800;cursor:pointer;
-  }
-  .move-btn:active{background:var(--field)}
-  .phone-reset.warn{color:var(--stamp);border-color:var(--stamp);background:var(--stamp-soft)}
   .mlist{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:13px}
   .mlcs{
     display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:7px 13px;
@@ -2139,9 +2128,17 @@ function buildCard(i){
   top.appendChild(num); top.appendChild(metag); top.appendChild(name);
   top.appendChild(count);
 
-  /* 선생님 줄 */
+  /* 선생님 줄 — ① 전화번호 한 줄 ② 「평가 도장 찍기」 한 줄 ③ 「반 옮기기」·「내보내기」 두 칸 */
   var trow = el('div', 'trow');
   trow.hidden = true;
+
+  var phoneRow = el('div', 'phone-row');
+  var phoneLab = el('span', 'ph-label', '전화');
+  var phoneTx = el('b', '', '');
+  phoneRow.appendChild(phoneLab);
+  phoneRow.appendChild(phoneTx);
+
+  var tools = el('div', 'tbtns');
   var evalBtn = document.createElement('button');
   evalBtn.type = 'button';
   evalBtn.className = 'eval-btn';
@@ -2152,45 +2149,25 @@ function buildCard(i){
   moveBtn.className = 'move-btn';
   moveBtn.textContent = '반 옮기기';
   moveBtn.addEventListener('click', function(){ openMove(i); });
-  var phoneRow = el('span', 'phone-row');
-  var phoneTx = el('b', '', '');
   var resetBtn = document.createElement('button');
   resetBtn.type = 'button';
   resetBtn.className = 'phone-reset';
-  resetBtn.textContent = '퇴학(내보내기)';
+  resetBtn.textContent = '내보내기';
   resetBtn.addEventListener('click', function(){ resetRegistration(i); });
-  phoneRow.appendChild(phoneTx);
-  phoneRow.appendChild(resetBtn);
-  trow.appendChild(evalBtn);
-  trow.appendChild(moveBtn);
-  trow.appendChild(phoneRow);
+  tools.appendChild(evalBtn);
+  tools.appendChild(moveBtn);
+  tools.appendChild(resetBtn);
 
-  /* 과제 — 비어 있으면 그 줄은 그리지 않는다(적은 사람만 보임) */
+  trow.appendChild(phoneRow);
+  trow.appendChild(tools);
+
+  /* 과제 — 학생마다 적는 칸은 두지 않는다(적는 곳은 맨 위 「이번 주 과제 설명」).
+     예전에 적어 둔 값이 남아 있을 때만 읽기 전용 한 줄로 짧게 보여 준다. */
   var hw = el('div', 'hw');
+  hw.hidden = true;
   var hwLabel = el('span', 'hw-label', '과제');
-  /* 여러 줄로 늘어나는 입력칸(textarea) — 긴 과제도 잘리지 않고 다 보인다 */
-  var hwInput = document.createElement('textarea');
-  hwInput.className = 'hw-input';
-  hwInput.rows = 1;
-  hwInput.maxLength = 40;
-  hwInput.autocomplete = 'off';
-  hwInput.spellcheck = false;
-  hwInput.setAttribute('aria-label', '학생 ' + (i + 1) + ' 이번 주 과제');
   var hwText = el('span', 'hw-text', '');
-  hw.appendChild(hwLabel); hw.appendChild(hwInput); hw.appendChild(hwText);
-  var hwAdd = document.createElement('button');
-  hwAdd.type = 'button';
-  hwAdd.className = 'hw-add';
-  hwAdd.textContent = '＋ 과제 넣기';
-  hwAdd.setAttribute('aria-label', '학생 ' + (i + 1) + ' 이번 주 과제 넣기');
-  hwAdd.addEventListener('click', function(){
-    if (!isTeacher()) return;
-    hw.hidden = false;
-    hwAdd.hidden = true;
-    hwInput.value = '';
-    fitGrow(hwInput);
-    try { hwInput.focus(); } catch(e){}
-  });
+  hw.appendChild(hwLabel); hw.appendChild(hwText);
 
   /* 요일 도장 */
   var days = el('div', 'days');
@@ -2304,7 +2281,6 @@ function buildCard(i){
   card.appendChild(top);
   card.appendChild(trow);
   card.appendChild(hw);
-  card.appendChild(hwAdd);
   card.appendChild(qa);
   card.appendChild(days);
   card.appendChild(rec);
@@ -2312,7 +2288,7 @@ function buildCard(i){
   card.appendChild(mark);
 
   cards[i] = {
-    root: card, name: name, hw: hwInput, hwRow: hw, hwText: hwText, hwAdd: hwAdd,
+    root: card, name: name, hwRow: hw, hwText: hwText,
     qa: qa, qaSig: '',
     countB: countB, count: count,
     countMin: countMin, metag: metag, days: dayEls,
@@ -2341,22 +2317,6 @@ function buildCard(i){
     fitGrow(name);
     flushSave(nameKey(i), v);
     paintWho();
-  });
-  hwInput.addEventListener('input', function(){
-    if (!isTeacher()) return;
-    fitGrow(hwInput);
-    scheduleSave(hwKey(i), hwInput.value);
-  });
-  /* 한 줄짜리 과제 칸이라 Enter 는 저장(포커스 내보내기)로 쓴다 */
-  hwInput.addEventListener('keydown', function(e){
-    if (e.key === 'Enter'){ e.preventDefault(); hwInput.blur(); }
-  });
-  hwInput.addEventListener('blur', function(){
-    if (!isTeacher()) return;
-    var v = hwInput.value.trim();
-    hwInput.value = v;
-    flushSave(hwKey(i), v);
-    paintCard(i);
   });
 }
 
@@ -2613,19 +2573,10 @@ function paintCard(i){
   else if (c.name.scrollHeight > c.name.clientHeight + 1) fitGrow(c.name);
   c.name.readOnly = !editable;
 
-  /* 과제는 선생님만 적는다 — 학생에게는 읽기만(적힌 과제가 있을 때만 줄이 보인다) */
-  var hwEditable = isTeacher();
+  /* 과제 — 학생마다 적는 칸은 없다. 예전에 적힌 값이 있을 때만 읽기 전용 한 줄 */
   var hw = hwOf(i);
-  var hwEmpty = !hw;
-  var hwEditing = (document.activeElement === c.hw);
-  c.hwRow.hidden = hwEmpty && !hwEditing;
-  c.hw.hidden = !hwEditable;
-  c.hwText.hidden = hwEditable || hwEmpty;
-  c.hwAdd.hidden = !hwEditable || !hwEmpty || hwEditing;
-  if (!hwEditing && c.hw.value !== hw) c.hw.value = hw;
+  c.hwRow.hidden = !hw;
   if (c.hwText.textContent !== hw) c.hwText.textContent = hw;
-  c.hw.readOnly = !hwEditable;
-  if (hwEditable && !hwEmpty) fitGrow(c.hw);
   try { paintQA(i); } catch(e){}
 
   var n = 0, wcnt = 0;
@@ -4998,7 +4949,7 @@ function makeClsChip(c, onClick){
   return b;
 }
 
-/* 지금 연 수첩의 반은 화면에 있는 명단이 가장 정확하다(등록·퇴학이 바로 반영) */
+/* 지금 연 수첩의 반은 화면에 있는 명단이 가장 정확하다(등록·내보내기가 바로 반영) */
 function liveClassCount(c){
   if (loadedCls === c){
     var n = 0;
@@ -5274,7 +5225,7 @@ function afterIdentity(){
 }
 
 
-/* ═══════════════ 선생님: 전학(반 옮기기) · 퇴학(내보내기) ═══════════════ */
+/* ═══════════════ 선생님: 반 옮기기 · 내보내기 ═══════════════ */
 function classPrefixOf(c){ return 'c:' + c + ':'; }
 
 /* 'c:A:cnt:3:2026-12-08' → 3 (그 반의 학생 자리 번호). 학생 키가 아니면 -1 */
@@ -5568,16 +5519,17 @@ function doMove(){
   }, 40);
 }
 
-/* ── 퇴학(내보내기): 두 번 눌러 확인, 그 자리의 기록을 모두 지운다 ── */
+/* ── 내보내기: 두 번 눌러 확인, 그 자리의 기록을 모두 지운다 ── */
 function resetRegistration(i){
   if (!isTeacher() || moving) return;
   var c = cards[i];
   if (!c) return;
-  var label = '퇴학(내보내기)';
+  var label = '내보내기';
   if (!c.resetBtn._armed){
     c.resetBtn._armed = true;
     c.resetBtn.classList.add('warn');
-    c.resetBtn.textContent = '정말 내보낼까요?';
+    c.resetBtn.textContent = '정말요?';
+    toast(nameOf(i) + ' 학생을 반 명단에서 내보낼까요? (연습 기록도 함께 지워집니다)', 4200);
     clearTimeout(c.resetBtn._t);
     c.resetBtn._t = setTimeout(function(){
       c.resetBtn._armed = false;

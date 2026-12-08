@@ -84,9 +84,17 @@ function buildCard(i){
   top.appendChild(num); top.appendChild(metag); top.appendChild(name);
   top.appendChild(count);
 
-  /* 선생님 줄 */
+  /* 선생님 줄 — ① 전화번호 한 줄 ② 「평가 도장 찍기」 한 줄 ③ 「반 옮기기」·「내보내기」 두 칸 */
   var trow = el('div', 'trow');
   trow.hidden = true;
+
+  var phoneRow = el('div', 'phone-row');
+  var phoneLab = el('span', 'ph-label', '전화');
+  var phoneTx = el('b', '', '');
+  phoneRow.appendChild(phoneLab);
+  phoneRow.appendChild(phoneTx);
+
+  var tools = el('div', 'tbtns');
   var evalBtn = document.createElement('button');
   evalBtn.type = 'button';
   evalBtn.className = 'eval-btn';
@@ -97,45 +105,25 @@ function buildCard(i){
   moveBtn.className = 'move-btn';
   moveBtn.textContent = '반 옮기기';
   moveBtn.addEventListener('click', function(){ openMove(i); });
-  var phoneRow = el('span', 'phone-row');
-  var phoneTx = el('b', '', '');
   var resetBtn = document.createElement('button');
   resetBtn.type = 'button';
   resetBtn.className = 'phone-reset';
-  resetBtn.textContent = '퇴학(내보내기)';
+  resetBtn.textContent = '내보내기';
   resetBtn.addEventListener('click', function(){ resetRegistration(i); });
-  phoneRow.appendChild(phoneTx);
-  phoneRow.appendChild(resetBtn);
-  trow.appendChild(evalBtn);
-  trow.appendChild(moveBtn);
-  trow.appendChild(phoneRow);
+  tools.appendChild(evalBtn);
+  tools.appendChild(moveBtn);
+  tools.appendChild(resetBtn);
 
-  /* 과제 — 비어 있으면 그 줄은 그리지 않는다(적은 사람만 보임) */
+  trow.appendChild(phoneRow);
+  trow.appendChild(tools);
+
+  /* 과제 — 학생마다 적는 칸은 두지 않는다(적는 곳은 맨 위 「이번 주 과제 설명」).
+     예전에 적어 둔 값이 남아 있을 때만 읽기 전용 한 줄로 짧게 보여 준다. */
   var hw = el('div', 'hw');
+  hw.hidden = true;
   var hwLabel = el('span', 'hw-label', '과제');
-  /* 여러 줄로 늘어나는 입력칸(textarea) — 긴 과제도 잘리지 않고 다 보인다 */
-  var hwInput = document.createElement('textarea');
-  hwInput.className = 'hw-input';
-  hwInput.rows = 1;
-  hwInput.maxLength = 40;
-  hwInput.autocomplete = 'off';
-  hwInput.spellcheck = false;
-  hwInput.setAttribute('aria-label', '학생 ' + (i + 1) + ' 이번 주 과제');
   var hwText = el('span', 'hw-text', '');
-  hw.appendChild(hwLabel); hw.appendChild(hwInput); hw.appendChild(hwText);
-  var hwAdd = document.createElement('button');
-  hwAdd.type = 'button';
-  hwAdd.className = 'hw-add';
-  hwAdd.textContent = '＋ 과제 넣기';
-  hwAdd.setAttribute('aria-label', '학생 ' + (i + 1) + ' 이번 주 과제 넣기');
-  hwAdd.addEventListener('click', function(){
-    if (!isTeacher()) return;
-    hw.hidden = false;
-    hwAdd.hidden = true;
-    hwInput.value = '';
-    fitGrow(hwInput);
-    try { hwInput.focus(); } catch(e){}
-  });
+  hw.appendChild(hwLabel); hw.appendChild(hwText);
 
   /* 요일 도장 */
   var days = el('div', 'days');
@@ -249,7 +237,6 @@ function buildCard(i){
   card.appendChild(top);
   card.appendChild(trow);
   card.appendChild(hw);
-  card.appendChild(hwAdd);
   card.appendChild(qa);
   card.appendChild(days);
   card.appendChild(rec);
@@ -257,7 +244,7 @@ function buildCard(i){
   card.appendChild(mark);
 
   cards[i] = {
-    root: card, name: name, hw: hwInput, hwRow: hw, hwText: hwText, hwAdd: hwAdd,
+    root: card, name: name, hwRow: hw, hwText: hwText,
     qa: qa, qaSig: '',
     countB: countB, count: count,
     countMin: countMin, metag: metag, days: dayEls,
@@ -286,22 +273,6 @@ function buildCard(i){
     fitGrow(name);
     flushSave(nameKey(i), v);
     paintWho();
-  });
-  hwInput.addEventListener('input', function(){
-    if (!isTeacher()) return;
-    fitGrow(hwInput);
-    scheduleSave(hwKey(i), hwInput.value);
-  });
-  /* 한 줄짜리 과제 칸이라 Enter 는 저장(포커스 내보내기)로 쓴다 */
-  hwInput.addEventListener('keydown', function(e){
-    if (e.key === 'Enter'){ e.preventDefault(); hwInput.blur(); }
-  });
-  hwInput.addEventListener('blur', function(){
-    if (!isTeacher()) return;
-    var v = hwInput.value.trim();
-    hwInput.value = v;
-    flushSave(hwKey(i), v);
-    paintCard(i);
   });
 }
 
@@ -558,19 +529,10 @@ function paintCard(i){
   else if (c.name.scrollHeight > c.name.clientHeight + 1) fitGrow(c.name);
   c.name.readOnly = !editable;
 
-  /* 과제는 선생님만 적는다 — 학생에게는 읽기만(적힌 과제가 있을 때만 줄이 보인다) */
-  var hwEditable = isTeacher();
+  /* 과제 — 학생마다 적는 칸은 없다. 예전에 적힌 값이 있을 때만 읽기 전용 한 줄 */
   var hw = hwOf(i);
-  var hwEmpty = !hw;
-  var hwEditing = (document.activeElement === c.hw);
-  c.hwRow.hidden = hwEmpty && !hwEditing;
-  c.hw.hidden = !hwEditable;
-  c.hwText.hidden = hwEditable || hwEmpty;
-  c.hwAdd.hidden = !hwEditable || !hwEmpty || hwEditing;
-  if (!hwEditing && c.hw.value !== hw) c.hw.value = hw;
+  c.hwRow.hidden = !hw;
   if (c.hwText.textContent !== hw) c.hwText.textContent = hw;
-  c.hw.readOnly = !hwEditable;
-  if (hwEditable && !hwEmpty) fitGrow(c.hw);
   try { paintQA(i); } catch(e){}
 
   var n = 0, wcnt = 0;

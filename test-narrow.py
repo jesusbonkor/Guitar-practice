@@ -199,6 +199,37 @@ CHIP = r"""() => Array.from(document.querySelectorAll('%s .cls-chip')).map(b => 
           inside: r.left >= -0.5 && r.right <= innerWidth + 0.5};
 })"""
 
+CARDGEO = r"""() => {
+  const c = document.querySelector('#roster .card[data-i="0"]');
+  if (!c) return {miss: true};
+  const R = e => e.getBoundingClientRect();
+  const tools = c.querySelector('.tbtns');
+  const ev = c.querySelector('.eval-btn'), mv = c.querySelector('.move-btn'), rs = c.querySelector('.phone-reset');
+  const row = c.querySelector('.phone-row'), ph = c.querySelector('.phone-row b');
+  const cut = e => { const s = getComputedStyle(e);
+    return {cut: e.scrollWidth > e.clientWidth + 1, sh: e.scrollHeight, ch: e.clientHeight,
+            lh: parseFloat(s.lineHeight), fs: parseFloat(s.fontSize), txt: e.textContent.trim()}; };
+  const a = cut(ev), b = cut(mv), d = cut(rs);
+  return {
+    eval: a.txt, move: b.txt, reset: d.txt,
+    hasOldWord: document.body.innerText.indexOf('퇴학') >= 0,
+    hwAdd: document.querySelectorAll('.hw-add').length,
+    hwInput: document.querySelectorAll('.hw-input').length,
+    hwText: (c.querySelector('.hw-text') || {}).textContent,
+    contentLeft: R(c).left + parseFloat(getComputedStyle(c).paddingLeft),
+    rowLeft: row ? R(row).left : null, phoneLeft: ph ? R(ph).left : null, phoneW: ph ? R(ph).width : null,
+    toolsW: R(tools).width,
+    evalW: R(ev).width, evalH: R(ev).height, evalTop: R(ev).top,
+    moveW: R(mv).width, resetW: R(rs).width, moveH: R(mv).height, resetH: R(rs).height,
+    moveTop: R(mv).top, resetTop: R(rs).top, moveRight: R(mv).right, resetLeft: R(rs).left,
+    moveInside: R(mv).right <= R(tools).right + 0.5 && R(rs).right <= R(tools).right + 0.5
+                && R(mv).left >= R(tools).left - 0.5,
+    rows: [Math.round(a.sh - a.ch), Math.round(b.sh - b.ch), Math.round(d.sh - d.ch)],
+    nowrap: !a.cut && !b.cut && !d.cut
+            && Math.abs(a.sh - a.ch) <= 1 && Math.abs(b.sh - b.ch) <= 1 && Math.abs(d.sh - d.ch) <= 1
+  };
+}"""
+
 with sync_playwright() as p:
     br = p.chromium.launch()
 
@@ -251,8 +282,48 @@ with sync_playwright() as p:
                 [c['num'] for c in bar] == ['6명', '1명', '1명'], [c['num'] for c in bar])
             chk('%s 선생님 · 상단 반 칩이 잘리거나 넘치지 않음' % tag,
                 all(not c['cut'] and not c['nameCut'] and not c['numCut'] and c['inside'] for c in bar), bar)
-            if not big:
-                shot(pg, 'teacher-week-%dx%d.png' % (vw, vh))
+            shot(pg, 'teacher-week-%dx%d%s.png' % (vw, vh, '-big' if big else ''))
+
+            # ── 2-1) 학생 카드 선생님 줄: 전화 한 줄 · 평가 도장 한 줄 · 반 옮기기·내보내기 두 칸
+            cg = pg.evaluate(CARDGEO)
+            chk('%s 선생님 카드 · 단추 이름 「평가 도장 찍기」·「반 옮기기」·「내보내기」' % tag,
+                cg.get('eval') in ('평가 도장 찍기', '도장 바꾸기') and cg.get('move') == '반 옮기기'
+                and cg.get('reset') == '내보내기', cg)
+            chk('%s 선생님 카드 · 화면 어디에도 「퇴학」 없음' % tag, cg.get('hasOldWord') is False, cg.get('hasOldWord'))
+            chk('%s 선생님 카드 · 「＋ 과제 넣기」·학생별 과제 입력칸 없음' % tag,
+                cg.get('hwAdd') == 0 and cg.get('hwInput') == 0, (cg.get('hwAdd'), cg.get('hwInput')))
+            chk('%s 선생님 카드 · 예전 과제 값은 읽기 전용 글자로 보임' % tag,
+                cg.get('hwText') == LONG_HW, cg.get('hwText'))
+            chk('%s 선생님 카드 · 전화번호가 카드 왼쪽에 가지런히' % tag,
+                cg.get('rowLeft') is not None and cg['rowLeft'] <= cg['contentLeft'] + 2
+                and cg['phoneLeft'] < cg['rowLeft'] + 70 and cg['phoneW'] > 40, cg)
+            chk('%s 선생님 카드 · 평가 단추가 한 줄 전체 폭' % tag,
+                abs(cg['evalW'] - cg['toolsW']) <= 2, (cg['evalW'], cg['toolsW']))
+            chk('%s 선생님 카드 · 반 옮기기·내보내기가 같은 줄 두 칸' % tag,
+                abs(cg['moveTop'] - cg['resetTop']) <= 1 and cg['moveRight'] <= cg['resetLeft'] + 1
+                and abs(cg['moveW'] - cg['resetW']) <= 2 and abs(cg['moveH'] - cg['resetH']) <= 1
+                and cg['moveTop'] >= cg['evalTop'] + cg['evalH'], cg)
+            chk('%s 선생님 카드 · 세 단추가 줄 밖으로 넘치지 않음' % tag, cg['moveInside'] is True, cg)
+            chk('%s 선생님 카드 · 세 단추 글자 잘림·줄바꿈 없음' % tag, cg['nowrap'] is True, cg['rows'])
+            if vw == 320:
+                pg.locator('#roster .card[data-i="0"]').screenshot(
+                    path=os.path.join(SHOTS, 'teacher-card0-%dx%d%s.png' % (vw, vh, '-big' if big else '')))
+
+            # 내보내기: 두 번 눌러 확인 — 확인 문구도 단추 안에 들어온다
+            pg.click('#roster .card[data-i="0"] .phone-reset'); pg.wait_for_timeout(300); font(pg, big)
+            arm = pg.inner_text('#roster .card[data-i="0"] .phone-reset')
+            chk('%s 선생님 카드 · 「내보내기」 한 번 → 확인 문구' % tag, arm == '정말요?', arm)
+            chk('%s 선생님 카드 · 확인 문구가 단추 안에 들어옴(넘침 없음)' % tag,
+                pg.evaluate("() => { const b = document.querySelector('#roster .card[data-i=\"0\"] .phone-reset');"
+                            " return b.scrollWidth <= b.clientWidth + 1 && b.scrollHeight <= b.clientHeight + 1; }"), arm)
+            scan(pg, tag + ' 내보내기 확인')
+            if vw == 320 and big:
+                pg.locator('#roster .card[data-i="0"] .tbtns').screenshot(
+                    path=os.path.join(SHOTS, 'teacher-export-armed-320x640-big.png'))
+            pg.wait_for_timeout(4300); font(pg, big)
+            chk('%s 선생님 카드 · 잠시 뒤 「내보내기」로 돌아옴' % tag,
+                pg.inner_text('#roster .card[data-i="0"] .phone-reset') == '내보내기',
+                pg.inner_text('#roster .card[data-i="0"] .phone-reset'))
 
             # ── 3) 시범 연주 도구 줄: 단추 2개만
             tools = pg.evaluate("""() => {
@@ -415,11 +486,11 @@ with sync_playwright() as p:
             if not big:
                 shot(pg, 'student-week-%dx%d.png' % (vw, vh))
 
-            # ── 8) 학생: 「＋ 과제 넣기」 없음 · 내 카드에만 「💬 질문하기」
+            # ── 8) 학생: 「＋ 과제 넣기」·학생별 과제 칸 없음 · 내 카드에만 「💬 질문하기」
             chk('%s · 학생 화면에 「＋ 과제 넣기」 없음' % tag,
                 pg.locator('.hw-add:visible').count() == 0, pg.locator('.hw-add:visible').count())
-            chk('%s · 학생 화면에 과제 입력칸 없음' % tag,
-                pg.evaluate("() => Array.from(document.querySelectorAll('.hw-input')).every(t => getComputedStyle(t).display === 'none')"))
+            chk('%s · 학생 화면에 학생별 과제 입력칸 없음' % tag,
+                pg.locator('.hw-input').count() == 0, pg.locator('.hw-input').count())
             chk('%s · 내 카드에만 「💬 질문하기」' % tag,
                 pg.locator('.qa-ask:visible').count() == 1
                 and pg.evaluate("() => !!document.querySelector('#roster .card[data-i=\"0\"] .qa-ask')"),

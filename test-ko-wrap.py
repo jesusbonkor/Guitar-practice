@@ -195,8 +195,8 @@ with sync_playwright() as p:
                 [r['name'] for r in rows if r['row']] == ['김하늘'], rows)
             chk('%s 선생님 · 옛 기본 문구(하루 20분 …)는 빈 과제로 숨김' % tag,
                 not [r for r in rows if r['name'] == '박서준' and r['row']], rows)
-            chk('%s 선생님 · 빈 과제 카드에는 작은 넣기 단추' % tag,
-                sum(1 for r in rows if r['add']) == 5, sum(1 for r in rows if r['add']))
+            chk('%s 선생님 · 빈 과제 카드에도 「과제 넣기」 단추 없음' % tag,
+                sum(1 for r in rows if r['add']) == 0, sum(1 for r in rows if r['add']))
             chk('%s 선생님 · 긴 과제도 잘리지 않고 글자로 보임' % tag,
                 any(r['txt'] == LONG_HW for r in rows), [r['txt'] for r in rows])
             # 시범 연주 제목·부제가 잘리지 않는다
@@ -261,15 +261,19 @@ with sync_playwright() as p:
                 shot(pg, 'month-%s.png' % tag0)
             pg.click('#tabWeek'); pg.wait_for_timeout(300)
 
-            # ── 5-1) 빈 반(학생 없음) 월말 안내 · 퇴학 확인 문구 · 하단 공유 문구 · 긴 알림
+            # ── 5-1) 빈 반(학생 없음) 월말 안내 · 내보내기 확인 문구 · 하단 공유 문구 · 긴 알림
             sh = pg.inner_text('.shared-note span')
             chk('%s 공유 안내 문장 온전' % tag, '친구들 도장이 함께 보입니다' in sh and '서로 격려해 주세요' in sh, sh)
+            chk('%s 「퇴학」이라는 말이 화면에 없음' % tag, '퇴학' not in pg.inner_text('body'))
             pg.click('.card .phone-reset'); pg.wait_for_timeout(250)
             arm = pg.inner_text('.card .phone-reset')
-            chk('%s 퇴학 확인 문구 보임' % tag, arm == '정말 내보낼까요?', arm)
-            scan(pg, tag + ' 퇴학 확인')
+            chk('%s 내보내기 확인 문구 보임' % tag, arm == '정말요?', arm)
+            tmsg = pg.inner_text('#toast')
+            chk('%s 내보내기 확인 안내(반 명단에서 내보낼까요 · 연습 기록도 지워집니다)' % tag,
+                '반 명단에서 내보낼까요' in tmsg and '연습 기록도 함께 지워집니다' in tmsg, tmsg)
+            scan(pg, tag + ' 내보내기 확인')
             pg.wait_for_timeout(4200)          # 4초 뒤 원래대로
-            chk('%s 퇴학 확인 → 원래 문구로 돌아옴' % tag, pg.inner_text('.card .phone-reset') == '퇴학(내보내기)',
+            chk('%s 내보내기 확인 → 원래 문구로 돌아옴' % tag, pg.inner_text('.card .phone-reset') == '내보내기',
                 pg.inner_text('.card .phone-reset'))
             pg.evaluate("""() => {
                 const t = document.getElementById('toast');
