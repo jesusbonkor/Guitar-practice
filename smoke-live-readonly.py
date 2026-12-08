@@ -83,8 +83,22 @@ with sync_playwright() as p:
     rows = pg.evaluate("""() => Array.from(document.querySelectorAll('#roster .card')).map(c => ({
         name: (c.querySelector('.name')||{}).value,
         row: !!(c.querySelector('.hw') && !c.querySelector('.hw').hidden),
-        add: !!(c.querySelector('.hw-add') && !c.querySelector('.hw-add').hidden) }))""")
-    chk('기본 과제 문구가 붙은 카드 없음', not [r for r in rows if r['row']], rows)
+        txt: ((c.querySelector('.hw-text') || {}).textContent || '').trim() }))""")
+    chk('옛 기본 과제 문구(하루 20분 · 코드 전환 50번)가 붙은 카드 없음',
+        not [r for r in rows if r['row'] and r['txt'] == '하루 20분 · 코드 전환 50번'], rows)
+    tl = pg.evaluate("""() => {
+        const c = document.querySelector('#roster .card');
+        if (!c) return {miss: true};
+        const ev = c.querySelector('.eval-btn'), mv = c.querySelector('.move-btn'), rs = c.querySelector('.phone-reset');
+        return {ev: ev && ev.textContent.trim(), mv: mv && mv.textContent.trim(), rs: rs && rs.textContent.trim(),
+                ph: (c.querySelector('.phone-row b') || {}).textContent,
+                old: document.body.innerText.indexOf('퇴학') >= 0,
+                hwAdd: document.querySelectorAll('.hw-add').length};
+    }""")
+    chk('선생님 카드 단추 = 평가 도장 / 반 옮기기 / 내보내기',
+        tl.get('mv') == '반 옮기기' and tl.get('rs') == '내보내기'
+        and tl.get('ev') in ('평가 도장 찍기', '도장 바꾸기'), tl)
+    chk('배포판에 「퇴학」·「＋ 과제 넣기」 없음', tl.get('old') is False and tl.get('hwAdd') == 0, tl)
     chk('과제 설명 영역(적기 단추 또는 설명) 있음',
         pg.locator('#demoDescAdd').count() == 1 or pg.locator('#demoDescBox').count() == 1)
     shot2 = os.path.join(SHOT, 'live-teacher-360.png')
