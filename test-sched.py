@@ -275,6 +275,28 @@ with sync_playwright() as p:
     chk('C반 학생 기록 그대로(이름)', kv.value('c:C:stu:0:name') == '김ㅇㅇ', kv.value('c:C:stu:0:name'))
     chk('C반 학생 기록 그대로(전화)', kv.value('c:C:stu:0:phone') == '01044442222', kv.value('c:C:stu:0:phone'))
 
+    # ═════════ 6-1. 시트 닫기·반 전환·깨진 값 ═════════
+    tt.click('#classBar .cls-chip[data-cls="A"]')
+    tt.wait_for_timeout(2000)
+    tt.click('#weekSchedBtn'); tt.wait_for_selector('#schedModal:not([hidden])')
+    tt.keyboard.press('Escape'); tt.wait_for_timeout(300)
+    chk('ESC 로 시트 닫힘', not tt.locator('#schedModal').is_visible())
+    tt.click('#weekSchedBtn'); tt.wait_for_selector('#schedModal:not([hidden])')
+    tt.mouse.click(195, 30); tt.wait_for_timeout(300)
+    chk('어두운 바깥을 누르면 닫힘', not tt.locator('#schedModal').is_visible())
+    tt.click('#weekSchedBtn'); tt.wait_for_selector('#schedModal:not([hidden])')
+    tt.evaluate('''document.querySelector('#classBar .cls-chip[data-cls="B"]').click()''')
+    tt.wait_for_timeout(2000)
+    chk('반을 바꾸면 시트가 닫힘', not tt.locator('#schedModal').is_visible())
+    chk('바꾼 반 일정으로 표시', week_sub(tt) == '2026년 · B반 · 화요일 오전 10:00–11:30', week_sub(tt))
+    kv.set('c:C:sched', 'not-json')
+    tt.click('#classBar .cls-chip[data-cls="C"]')
+    tt.wait_for_timeout(2000)
+    chk('저장 값이 깨졌으면 기본 일정', week_sub(tt) == '2026년 · C반 · 월요일 오후 6:00–7:30', week_sub(tt))
+    kv.delete('c:C:sched')
+    tt.click('#classBar .cls-chip[data-cls="A"]')
+    tt.wait_for_timeout(2000)
+
     # ═════════ 7. 360px(작은 폰)와 다크 모드 ═════════
     ctx_n, np_ = new_page(360, 780)
     login_student(np_, '김하늘', '2222')
