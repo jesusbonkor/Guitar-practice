@@ -117,3 +117,23 @@
   - headless 실측(모두 **목 Supabase** — 운영 DB 무변경): `test-ko-wrap.py` 신설 **327/327**(360×800·390×844 × 라이트/다크 × 입장·등록·수첩 열기·본인 확인·선생님 주간·학생 주간·시범 연주/자료/외부링크 폼·평가/반옮기기/일정 시트·월말·빈 반·과제 설명 있음/없음/고치기/지우기), `test-vertical-names.py` 127/127, `test-sched.py` 72/72. 320×640·360·390 추가 계측에서 keep-all 위반 0 · 잘림 0 · 가로 넘침 0.
   - 배포판 **읽기 전용 스모크 12/12**(`smoke-live-readonly.py`, GET 외 POST/PATCH/DELETE 는 라우팅에서 전부 차단): 입장·선생님 주간 정상, 실제 A반 3명 카드에 과제 줄 없음(변장수 님의 옛 기본값도 숨김), JS 오류 0, 쓰기 요청 0건.
   - ⚠️ 데이터 메모: 이번 작업 중(8차 배포 뒤) `test-files.py`/`test-files-extra.py` 를 **운영 주소로 잘못 실행**해 두 스크립트의 정리 단계가 `c:{A,B,C}:demo:{files,videoUrl,videoTitle,url,title}` 키와 `demo-videos` 버킷의 `{반}/files/*`·루트 미디어 파일을 지웠다(학생 학습 기록 `stu/tick/cnt/eval` 은 시험이 읽기만 함). 실패한 실행이 남긴 시험 산출물(`c:A:demo:files`+`A/files/*test-file*`)은 즉시 삭제해 현재 `c:*:demo:*` 0건·버킷 빈 상태. **선생님이 올려 두었던 시범 영상·자료·외부 링크가 있었다면 다시 올려야 한다.** 같은 사고를 막으려 `test-files.py`·`test-files-extra.py`·`test-live.py`·`test-transfer.py`·`test-move-isolation.py` 에 `ALLOW_LIVE=1` 없이는 운영 주소로 실행되지 않는 가드를 넣었다.
+
+- 10차 배포: 2026-12-08 15:0x KST · `3ea5f16` "세로 화면: 반 칩 2줄(반 이름/인원), 시범 연주 도구 2개로 통합(영상 폼에 링크·자료 폼에 자료 링크), 학생 「💬 질문하기」·선생님 「✎ 답변하기」, 320px·큰 글꼴 잘림 전수 교정"
+  - index.html **243,100 B**, md5 `e87463035acee1143d83e1286f4b096c` (로컬 = 배포판, `curl` 일치 · Pages `status: built` · HTTP 200)
+  - **반 칩 2줄**: 입장(등록·수첩 열기)·상단 반 전환 칩 모두 `<span class="cl-name">A반</span><span class="cl-num">4명</span>` 세로 2줄. 인원은 아직 못 읽었으면 빈 줄(자리만 비움), 0명은 흐린 `0명`. 지금 연 반은 화면 명단(`isReg`)에서 세어 등록·퇴학이 바로 반영(`paintAll` → `paintClassBar` → `setChipCount`).
+  - **시범 연주 도구 2개로 통합**: `.demo-tools` 에서 바깥 `외부 링크` 단추를 없애고 `🎬 영상 올리기`·`📎 PDF/사진 올리기` 만, 2열 그리드로 머리줄 아래 한 줄에.
+    - 「🎬 영상 올리기」 폼 = ①영상 파일 올리기(파일·제목·올리기·올린 영상 지우기) ②영상 링크 붙여넣기(유튜브·구글 드라이브 주소 + 제목 + `링크 저장`/`링크 지우기`). 기존 `c:{반}:demo:url`·`demo:title` 을 그대로 읽어 채우고 고치고 지운다(호환).
+    - 「📎 PDF/사진 올리기」 폼 = ①PDF·사진 파일(여러 개) ②자료 링크 추가(제목+주소) → `c:{반}:demo:files` 에 `{kind:'link'}` 로 쌓여 PDF 카드와 같은 모양(🔗)으로 열기·삭제.
+  - **질문·답변(새 기능)**: `c:{반}:stu:{i}:q`(학생 질문, 200자, 여러 줄 auto-grow textarea)·`c:{반}:stu:{i}:a`(선생님 답변).
+    - 학생: 자기 카드에만 `💬 질문하기` → 입력·`질문 보내기` → 카드에 여러 줄로 표시, `✎ 질문 고치기`·`질문 지우기`(두 번 확인, 답변도 함께 삭제). 선생님 답변도 같은 카드에 보임.
+    - 선생님: 학생 질문을 카드에서 읽고 `✎ 답변하기` → 저장·`✎ 답변 고치기`·`답변 지우기`(두 번 확인).
+    - 질문은 본인과 선생님에게만 보이고, 남의 카드·질문 없는 카드에는 빈 칸을 그리지 않는다.
+  - **과제는 선생님만**: 학생 화면의 `＋ 과제 넣기`·과제 입력칸 제거(선생님이 적어 둔 과제는 읽기 전용 글자로만 보임).
+  - **잘림 전수 교정(320×640·360×800·390×844 × 글꼴 100%·125%)**:
+    - 그리드 한 칸이 내용 폭만큼 늘어나던 곳(`.lnames`·`.lhome`·`.demo-form`·`.mlist`)을 `minmax(0,1fr)` 로 — 320px 에서 이름 목록 버튼이 323px 로 삐져나오던 문제.
+    - `.wk-range`(날짜 범위)·`.when`(녹음 시각) `nowrap+말줄임` → 여러 줄. `.lname-tx`(입장 이름) 말줄임 → 두 줄까지.
+    - 학생 이름 입력칸을 `<input>` → 자라나는 `textarea`(`.name`), `.df-name`(자료 이름) 두 줄 제한 해제.
+    - `fitGrow()` 가 `field-sizing:content` 를 아는 브라우저에서는 높이를 비워 둔다 → 휴대폰 큰 글꼴로 글자가 커져도 과제·설명·질문 칸이 잘리지 않는다.
+  - headless 실측(모두 **목 Supabase**, 운영 DB 무변경): **`test-narrow.py` 신설 1114/1114**(3폭 × 2글꼴 × 입장/등록/열기/인증/선생님 주간/영상·자료 폼/과제 설명/평가·반옮기기·일정 시트/월말/빈 반/학생 주간/질문·답변 전 과정 — 칩 2줄 구조·단추 2개·링크 저장·수정·삭제·자료 링크 추가·삭제·가로넘침 0·세로잘림 0·입력칸 잘림 0), `test-ko-wrap.py` 327/327, `test-vertical-names.py` 127/127, `test-sched.py` 72/72.
+  - 배포판 **읽기 전용 스모크 12/12**(`smoke-live-readonly.py`, GET 외 차단): 실제 A반 4명(신영철·임 차영·변장수·박종일)·B반 0명·C반 1명 칩 2줄, 도구 단추 2개, 잘림 0, JS 오류 0, **kv_store 쓰기 요청 0건**.
+  - 스크린샷: `/workspace/browser/narrow-live-landing-320x640-big.png`, `narrow-live-teacher-320x640-big.png`, `narrow-live-teacher-360x800.png`, `narrow-qa-teacher-360-dark.png`(다크), `narrow-week-360-light.png` — 목 데이터 판은 `work/guitar-practice-web/build/shots-narrow/`.
