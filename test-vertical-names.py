@@ -117,8 +117,9 @@ with sync_playwright() as p:
             # ── 1) 입장: 이미 등록했어요 이름 목록
             pg.click('#lGoOpen')
             pg.wait_for_selector('#lNameList .lname-tx', timeout=10000)
-            chips = pg.evaluate("Array.from(document.querySelectorAll('#lOpenClassBar .cls-chip')).map(e=>e.textContent)")
-            chk('%dx%d %s · 반 칩에 학생 수' % (vw, vh, scheme), chips[0].startswith('A반 · 6명'), chips)
+            chips = pg.evaluate("""Array.from(document.querySelectorAll('#lOpenClassBar .cls-chip')).map(e =>
+                ((e.querySelector('.cl-name') || {}).textContent || '') + ' ' + ((e.querySelector('.cl-num') || {}).textContent || ''))""")
+            chk('%dx%d %s · 반 칩 둘째 줄에 학생 수' % (vw, vh, scheme), chips[0].strip() == 'A반 6명', chips)
             names = pg.evaluate("""() => Array.from(document.querySelectorAll('#lNameList .lname-tx')).map(e => {
                 const r = e.getBoundingClientRect(); return {t: e.textContent, w: Math.round(r.width), sw: e.scrollWidth};
             })""")

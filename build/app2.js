@@ -67,9 +67,10 @@ function buildCard(i){
   var num = el('span', 'num', String(i + 1));
   var metag = el('span', 'metag', '나');
   metag.hidden = true;
-  var name = document.createElement('input');
+  /* 이름도 여러 줄로 늘어나는 입력칸(textarea) — 좁은 세로 화면에서 긴 이름이 잘리지 않게 */
+  var name = document.createElement('textarea');
   name.className = 'name';
-  name.type = 'text';
+  name.rows = 1;
   name.maxLength = 40;
   name.autocomplete = 'off';
   name.spellcheck = false;
@@ -128,7 +129,7 @@ function buildCard(i){
   hwAdd.textContent = '＋ 과제 넣기';
   hwAdd.setAttribute('aria-label', '학생 ' + (i + 1) + ' 이번 주 과제 넣기');
   hwAdd.addEventListener('click', function(){
-    if (!canEdit(i)) return;
+    if (!isTeacher()) return;
     hw.hidden = false;
     hwAdd.hidden = true;
     hwInput.value = '';
@@ -241,10 +242,15 @@ function buildCard(i){
   var memoTx = el('span', 'tx', '');
   memo.appendChild(el('span', 'pen', '✎')); memo.appendChild(memoTx);
 
+  /* 질문(학생) · 답변(선생님) — 내용이 없으면 칸 자체를 그리지 않는다 */
+  var qa = el('div', 'qa');
+  qa.hidden = true;
+
   card.appendChild(top);
   card.appendChild(trow);
   card.appendChild(hw);
   card.appendChild(hwAdd);
+  card.appendChild(qa);
   card.appendChild(days);
   card.appendChild(rec);
   card.appendChild(memo);
@@ -252,6 +258,7 @@ function buildCard(i){
 
   cards[i] = {
     root: card, name: name, hw: hwInput, hwRow: hw, hwText: hwText, hwAdd: hwAdd,
+    qa: qa, qaSig: '',
     countB: countB, count: count,
     countMin: countMin, metag: metag, days: dayEls,
     empty: empty, has: has, rec: rec, play: playBtn, fill: fill, dur: dur,
@@ -264,18 +271,24 @@ function buildCard(i){
 
   name.addEventListener('input', function(){
     if (!canEdit(i)) return;
+    fitGrow(name);
     scheduleSave(nameKey(i), name.value);
     paintWho();
+  });
+  /* 한 줄 이름 칸이라 Enter 는 저장(포커스 내보내기)로 쓴다 */
+  name.addEventListener('keydown', function(e){
+    if (e.key === 'Enter'){ e.preventDefault(); name.blur(); }
   });
   name.addEventListener('blur', function(){
     if (!canEdit(i)) return;
     var v = name.value.trim();
     name.value = v;
+    fitGrow(name);
     flushSave(nameKey(i), v);
     paintWho();
   });
   hwInput.addEventListener('input', function(){
-    if (!canEdit(i)) return;
+    if (!isTeacher()) return;
     fitGrow(hwInput);
     scheduleSave(hwKey(i), hwInput.value);
   });
@@ -284,12 +297,213 @@ function buildCard(i){
     if (e.key === 'Enter'){ e.preventDefault(); hwInput.blur(); }
   });
   hwInput.addEventListener('blur', function(){
-    if (!canEdit(i)) return;
+    if (!isTeacher()) return;
     var v = hwInput.value.trim();
     hwInput.value = v;
     flushSave(hwKey(i), v);
     paintCard(i);
   });
+}
+
+/* ═══════════════ 질문(학생) · 답변(선생님) ═══════════════
+   c:{반}:stu:{i}:q  학생이 남긴 질문
+   c:{반}:stu:{i}:a  선생님 답변
+   학생은 자기 카드에서만 질문을 쓰고 고치고 지울 수 있고, 남의 카드에는 보이지 않는다.
+   선생님은 질문을 읽고 답변을 달거나 지울 수 있다. 어느 쪽도 없으면 칸을 그리지 않는다. */
+var QA_MAX = 200;
+var qaEditQ = {};    /* i -> true  (질문 쓰는 중) */
+var qaEditA = {};    /* i -> true  (답변 쓰는 중) */
+var qaArmed = {};    /* i -> 'q' | 'a' 두 번 눌러 지우기 */
+
+function qOf(i){ var v = store.get(qKey(i)); return v === null ? '' : String(v).trim(); }
+function ansOf(i){ var v = store.get(ansKey(i)); return v === null ? '' : String(v).trim(); }
+
+function qaBtn(text, cls, id, onClick){
+  var b = el('button', 'tbtn' + (cls ? ' ' + cls : ''), text);
+  b.type = 'button';
+  if (id) b.id = id;
+  b.addEventListener('click', onClick);
+  return b;
+}
+
+function qaBox(i){
+  var ta = document.createElement('textarea');
+  ta.className = 'qa-in';
+  ta.rows = 1;
+  ta.maxLength = QA_MAX;
+  ta.autocomplete = 'off';
+  ta.spellcheck = false;
+  ta.id = 'qaIn' + i;
+  return ta;
+}
+
+function paintQA(i, force){
+  var c = cards[i];
+  if (!c || !c.qa) return;
+  var q = qOf(i), a = ansOf(i);
+  var mine = (myIndex() === i);
+  var teach = isTeacher();
+  var edQ = !!qaEditQ[i], edA = !!qaEditA[i];
+  var sig = [q, a, mine, teach, edQ, edA, qaArmed[i] || ''].join('\u0001');
+  if (!force && c.qaSig === sig) return;
+  c.qaSig = sig;
+
+  var box = c.qa;
+  box.textContent = '';
+  var empty = (!q && !a && !edQ && !edA);
+  /* 남의 카드이거나, 내 카드가 아닌데 아무 내용도 없으면 빈 칸을 만들지 않는다 */
+  if (!mine && (!teach || empty)){ box.hidden = true; return; }
+  box.hidden = false;
+
+  /* ── 질문이 아직 없을 때: 내 카드에만 작은 「질문하기」 ── */
+  if (!q && !edQ){
+    if (mine && !teach){
+      var ask = el('button', 'qa-ask', '💬 질문하기');
+      ask.type = 'button';
+      ask.id = 'qaAsk' + i;
+      ask.setAttribute('aria-label', '선생님께 질문하기');
+      ask.addEventListener('click', function(){
+        qaEditQ[i] = true;
+        paintQA(i, true);
+      });
+      box.appendChild(ask);
+      return;
+    }
+    box.hidden = true;
+    return;
+  }
+
+  /* ── 질문 ── */
+  if (!edQ){
+    box.appendChild(el('p', 'qa-label', (mine && !teach) ? '💬 내 질문' : '💬 학생 질문'));
+    box.appendChild(el('p', 'qa-text', q));
+    if (mine && !teach){
+      var qt = el('div', 'qa-tools');
+      var qe = el('button', 'qa-mini', '✎ 질문 고치기');
+      qe.type = 'button';
+      qe.id = 'qaEdit' + i;
+      qe.addEventListener('click', function(){ qaEditQ[i] = true; paintQA(i, true); });
+      var qd = el('button', 'qa-mini' + (qaArmed[i] === 'q' ? ' armed' : ''), qaArmed[i] === 'q' ? '정말 지울까요?' : '질문 지우기');
+      qd.type = 'button';
+      qd.id = 'qaDel' + i;
+      qd.addEventListener('click', function(){
+        if (qaArmed[i] !== 'q'){
+          qaArmed[i] = 'q';
+          paintQA(i, true);
+          setTimeout(function(){ if (qaArmed[i] === 'q'){ qaArmed[i] = ''; paintQA(i, true); } }, 4000);
+          return;
+        }
+        qaArmed[i] = '';
+        store.del(qKey(i));
+        store.del(ansKey(i));      /* 질문을 지우면 답변도 함께 지운다 */
+        qaEditQ[i] = false;
+        qaEditA[i] = false;
+        paintQA(i, true);
+        toast('질문을 지웠어요.', 2400);
+      });
+      qt.appendChild(qe); qt.appendChild(qd);
+      box.appendChild(qt);
+    }
+  } else {
+    box.appendChild(el('p', 'qa-label', '💬 내 질문'));
+    var ta = qaBox(i);
+    ta.value = q;
+    ta.placeholder = '예: 코드 전환이 잘 안 돼요. 어떻게 연습하면 좋을까요?';
+    ta.setAttribute('aria-label', '선생님께 남길 질문');
+    box.appendChild(ta);
+    var cnt = el('p', 'qa-cnt', q.length + '/' + QA_MAX);
+    box.appendChild(cnt);
+    ta.addEventListener('input', function(){
+      if (ta.value.length > QA_MAX) ta.value = ta.value.slice(0, QA_MAX);
+      cnt.textContent = ta.value.length + '/' + QA_MAX;
+      fitGrow(ta);
+    });
+    fitGrow(ta);
+    var btns = el('div', 'qa-btns');
+    var ok = qaBtn('질문 보내기', 'primary', 'qaSave' + i, function(){
+      var v = String(ta.value || '').replace(/\s+$/, '');
+      v = v.slice(0, QA_MAX);
+      if (v) store.set(qKey(i), v); else store.del(qKey(i));
+      qaEditQ[i] = false;
+      paintQA(i, true);
+      toast(v ? '질문을 남겼어요. 선생님이 보시면 답을 달아 주십니다.' : '질문을 비웠어요.', 3200);
+    });
+    var cancel = qaBtn('닫기', '', 'qaCancel' + i, function(){ qaEditQ[i] = false; paintQA(i, true); });
+    btns.appendChild(ok); btns.appendChild(cancel);
+    box.appendChild(btns);
+    var hint = el('p', 'qa-hint', '여기에 적은 질문은 선생님과 나만 봅니다.');
+    box.appendChild(hint);
+    setTimeout(function(){ try { if (document.activeElement !== ta) ta.focus({ preventScroll: true }); } catch(e){} }, 40);
+  }
+
+  /* ── 답변 ── */
+  if (edA){
+    box.appendChild(el('p', 'qa-label ans', '선생님 답변 쓰기'));
+    var aa = qaBox(i);
+    aa.value = a;
+    aa.id = 'qaAnsIn' + i;
+    aa.placeholder = '예: 코드는 한 번에 한 마디씩, 천천히 바꿔 보세요.';
+    aa.setAttribute('aria-label', '학생 질문에 답변');
+    box.appendChild(aa);
+    var acnt = el('p', 'qa-cnt', a.length + '/' + QA_MAX);
+    box.appendChild(acnt);
+    aa.addEventListener('input', function(){
+      if (aa.value.length > QA_MAX) aa.value = aa.value.slice(0, QA_MAX);
+      acnt.textContent = aa.value.length + '/' + QA_MAX;
+      fitGrow(aa);
+    });
+    fitGrow(aa);
+    var abtns = el('div', 'qa-btns');
+    var aok = qaBtn('답변 저장', 'primary', 'qaAnsSave' + i, function(){
+      var v = String(aa.value || '').replace(/\s+$/, '').slice(0, QA_MAX);
+      if (v) store.set(ansKey(i), v); else store.del(ansKey(i));
+      qaEditA[i] = false;
+      paintQA(i, true);
+      toast(v ? '답변을 남겼어요.' : '답변을 비웠어요.', 2600);
+    });
+    var acancel = qaBtn('닫기', '', 'qaAnsCancel' + i, function(){ qaEditA[i] = false; paintQA(i, true); });
+    abtns.appendChild(aok); abtns.appendChild(acancel);
+    box.appendChild(abtns);
+    setTimeout(function(){ try { if (document.activeElement !== aa) aa.focus({ preventScroll: true }); } catch(e){} }, 40);
+    return;
+  }
+
+  if (a){
+    var ab = el('div', 'qa-ans');
+    ab.appendChild(el('p', 'qa-label ans', '선생님 답변'));
+    ab.appendChild(el('p', 'qa-text', a));
+    if (teach){
+      var at = el('div', 'qa-tools');
+      var ae = el('button', 'qa-mini', '✎ 답변 고치기');
+      ae.type = 'button';
+      ae.id = 'qaAnsEdit' + i;
+      ae.addEventListener('click', function(){ qaEditA[i] = true; paintQA(i, true); });
+      var ad = el('button', 'qa-mini' + (qaArmed[i] === 'a' ? ' armed' : ''), qaArmed[i] === 'a' ? '정말 지울까요?' : '답변 지우기');
+      ad.type = 'button';
+      ad.id = 'qaAnsDel' + i;
+      ad.addEventListener('click', function(){
+        if (qaArmed[i] !== 'a'){
+          qaArmed[i] = 'a';
+          paintQA(i, true);
+          setTimeout(function(){ if (qaArmed[i] === 'a'){ qaArmed[i] = ''; paintQA(i, true); } }, 4000);
+          return;
+        }
+        qaArmed[i] = '';
+        store.del(ansKey(i));
+        paintQA(i, true);
+        toast('답변을 지웠어요.', 2400);
+      });
+      at.appendChild(ae); at.appendChild(ad);
+      ab.appendChild(at);
+    }
+    box.appendChild(ab);
+  } else if (teach){
+    var addA = el('button', 'qa-mini ans-add', '✎ 답변하기');
+    addA.type = 'button';
+    addA.id = 'qaAnsAdd' + i;
+    addA.addEventListener('click', function(){ qaEditA[i] = true; paintQA(i, true); });
+    box.appendChild(addA);
+  }
 }
 
 function buildAllCards(){
@@ -337,20 +551,25 @@ function paintCard(i){
   c.metag.hidden = !cardIsMe;
 
   var nm = nameOf(i);
-  if (document.activeElement !== c.name && c.name.value !== nm) c.name.value = nm;
+  if (document.activeElement !== c.name && c.name.value !== nm){ c.name.value = nm; fitGrow(c.name); }
+  /* 글꼴이 커졌거나 칸이 좁아져 두 줄이 필요한 이름은 높이를 다시 맞춘다 */
+  else if (c.name.scrollHeight > c.name.clientHeight + 1) fitGrow(c.name);
   c.name.readOnly = !editable;
 
+  /* 과제는 선생님만 적는다 — 학생에게는 읽기만(적힌 과제가 있을 때만 줄이 보인다) */
+  var hwEditable = isTeacher();
   var hw = hwOf(i);
   var hwEmpty = !hw;
   var hwEditing = (document.activeElement === c.hw);
   c.hwRow.hidden = hwEmpty && !hwEditing;
-  c.hw.hidden = !editable;
-  c.hwText.hidden = editable || hwEmpty;
-  c.hwAdd.hidden = !editable || !hwEmpty || hwEditing;
+  c.hw.hidden = !hwEditable;
+  c.hwText.hidden = hwEditable || hwEmpty;
+  c.hwAdd.hidden = !hwEditable || !hwEmpty || hwEditing;
   if (!hwEditing && c.hw.value !== hw) c.hw.value = hw;
   if (c.hwText.textContent !== hw) c.hwText.textContent = hw;
-  c.hw.readOnly = !editable;
-  if (editable && !hwEmpty) fitGrow(c.hw);
+  c.hw.readOnly = !hwEditable;
+  if (hwEditable && !hwEmpty) fitGrow(c.hw);
+  try { paintQA(i); } catch(e){}
 
   var n = 0, wcnt = 0;
   for (var j = 0; j < 7; j++){
@@ -406,6 +625,7 @@ function paintAll(){
   }
   try { updateLedger(); } catch(e){}
   try { paintPractice(); } catch(e){}
+  try { paintClassBar(); } catch(e){}    /* 반 칩 둘째 줄 인원수도 명단과 함께 맞춘다 */
 }
 
 function paintWeekHeader(){

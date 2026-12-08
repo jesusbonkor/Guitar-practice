@@ -144,19 +144,50 @@ function showSheet(){
   window.scrollTo(0, 0);
 }
 
+/* 반 칩 한 개: 첫째 줄 반 이름, 둘째 줄 인원수 — 인원은 나중에 setChipCount 가 채운다 */
+function makeClsChip(c, onClick){
+  var b = el('button', 'cls-chip' + (c === cls ? ' on' : ''), '');
+  b.type = 'button';
+  b.setAttribute('data-cls', c);
+  b.setAttribute('role', 'tab');
+  b.setAttribute('aria-selected', c === cls ? 'true' : 'false');
+  b.appendChild(el('span', 'cl-name', c + '반'));
+  b.appendChild(el('span', 'cl-num', ''));
+  b.addEventListener('click', onClick);
+  return b;
+}
+
+/* 지금 연 수첩의 반은 화면에 있는 명단이 가장 정확하다(등록·퇴학이 바로 반영) */
+function liveClassCount(c){
+  if (loadedCls === c){
+    var n = 0;
+    for (var i = 0; i < PER; i++) if (isReg(i)) n++;
+    return n;
+  }
+  return classCounts ? (classCounts[c] || 0) : null;
+}
+
+/* 인원수를 둘째 줄에 (0명도 그대로 — 빈 반인지 바로 보이게). 아직 못 읽었으면 빈 줄 */
+function setChipCount(btn){
+  var num = btn.querySelector('.cl-num');
+  if (!num) return;
+  var c = btn.getAttribute('data-cls');
+  var n = liveClassCount(c);
+  num.textContent = (n === null) ? '' : (n + '명');
+  num.classList.toggle('zero', (n !== null && n === 0));
+  var name = btn.querySelector('.cl-name');
+  btn.setAttribute('aria-label', (name ? name.textContent : c + '반') + (n === null ? '' : ' · ' + n + '명'));
+}
+
 function buildLandBars(){
   ['lRegClassBar', 'lOpenClassBar'].forEach(function(id){
     var bar = $(id);
     if (!bar) return;
     bar.textContent = '';
     CLASSES.forEach(function(c){
-      var b = el('button', 'cls-chip' + (c === cls ? ' on' : ''), c + '반');
-      b.type = 'button';
-      b.setAttribute('data-cls', c);
-      b.setAttribute('role', 'tab');
-      b.setAttribute('aria-selected', c === cls ? 'true' : 'false');
-      b.addEventListener('click', function(){ landPickClass(c); });
+      var b = makeClsChip(c, function(){ landPickClass(c); });
       bar.appendChild(b);
+      setChipCount(b);
     });
   });
 }
@@ -263,11 +294,7 @@ function paintLandCounts(){
     var bar = $(id);
     if (!bar) return;
     var kids = bar.children;
-    for (var i = 0; i < kids.length; i++){
-      var c = kids[i].getAttribute('data-cls');
-      var n = classCounts ? (classCounts[c] || 0) : 0;
-      kids[i].textContent = n > 0 ? (c + '반 · ' + n + '명') : (c + '반');
-    }
+    for (var i = 0; i < kids.length; i++) setChipCount(kids[i]);
   });
 }
 
@@ -836,13 +863,9 @@ function buildClassBar(){
     if (!bar) return;
     bar.textContent = '';
     CLASSES.forEach(function(c){
-      var b = el('button', 'cls-chip' + (c === cls ? ' on' : ''), c + '반');
-      b.type = 'button';
-      b.setAttribute('data-cls', c);
-      b.setAttribute('role', 'tab');
-      b.setAttribute('aria-selected', c === cls ? 'true' : 'false');
-      b.addEventListener('click', function(){ setClass(c); });
+      var b = makeClsChip(c, function(){ setClass(c); });
       bar.appendChild(b);
+      setChipCount(b);
     });
   });
 }
@@ -855,6 +878,7 @@ function paintClassBar(){
       var on = kids[i].getAttribute('data-cls') === cls;
       kids[i].classList.toggle('on', on);
       kids[i].setAttribute('aria-selected', on ? 'true' : 'false');
+      setChipCount(kids[i]);
     }
   });
 }
@@ -883,7 +907,6 @@ function resetDemoView(){
   videoOpen = false;
   demoPos = 0;
   demoPlaying = false;
-  demoFormOpen = false;
   videoFormOpen = false;
   filesFormOpen = false;
   titleEditOpen = false;

@@ -222,11 +222,11 @@ with sync_playwright() as p:
             pg.click('#demoVid'); pg.wait_for_timeout(300); scan(pg, tag + ' 영상 올리기 폼')
             if scheme == 'light':
                 shot(pg, 'teacher-video-form-%s.png' % tag0)
+            pg.click('#demoVid'); pg.wait_for_timeout(250)          # 영상 폼(파일 + 링크 칸)을 다시 연다
+            scan(pg, tag + ' 영상 링크 칸')
             pg.click('#demoVid'); pg.wait_for_timeout(200)
             pg.click('#demoFileBtn'); pg.wait_for_timeout(300); scan(pg, tag + ' 자료 올리기 폼')
             pg.click('#demoFileBtn'); pg.wait_for_timeout(200)
-            pg.click('#demoExt'); pg.wait_for_timeout(300); scan(pg, tag + ' 외부 링크 폼')
-            pg.click('#demoExt'); pg.wait_for_timeout(200)
             # 도구 버튼 3개가 카드 밖으로 넘치지 않는지
             tools = pg.evaluate("""() => {
                 const h = document.querySelector('.demo-head').getBoundingClientRect();

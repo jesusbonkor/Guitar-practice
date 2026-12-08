@@ -71,9 +71,13 @@ function fmtWhen(iso){
   return (d.getMonth()+1) + '/' + d.getDate() + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
 }
 
-/* 입력칸(textarea)을 글자 길이에 맞춰 늘린다 — 세로 화면에서 글이 잘리지 않게 */
+/* 입력칸(textarea)을 글자 길이에 맞춰 늘린다 — 세로 화면에서 글이 잘리지 않게
+   field-sizing:content 를 아는 브라우저에서는 높이를 비워 두는 편이 안전하다:
+   글꼴이 커져도(휴대폰 큰 글꼴) 브라우저가 스스로 높이를 다시 잡아 준다. */
 function fitGrow(ta){
   if (!ta) return;
+  var cs = window.getComputedStyle ? window.getComputedStyle(ta) : null;
+  if (cs && cs.fieldSizing === 'content'){ ta.style.height = ''; return; }
   ta.style.height = 'auto';
   var border = ta.offsetHeight - ta.clientHeight;
   var h = ta.scrollHeight + (border > 0 ? border : 0);
@@ -302,6 +306,8 @@ function nameKey(i){ return clsPrefix() + 'stu:' + i + ':name'; }
 function phoneKey(i){ return clsPrefix() + 'stu:' + i + ':phone'; }
 function hwKey(i){ return clsPrefix() + 'stu:' + i + ':hw'; }
 function goalKey(i){ return clsPrefix() + 'stu:' + i + ':goal'; }
+function qKey(i){ return clsPrefix() + 'stu:' + i + ':q'; }      /* 학생이 남긴 질문 */
+function ansKey(i){ return clsPrefix() + 'stu:' + i + ':a'; }    /* 선생님 답변 */
 function tickKey(i, date){ return clsPrefix() + 'tick:' + i + ':' + date; }
 function cntKey(i, date){ return clsPrefix() + 'cnt:' + i + ':' + date; }
 function cntTimeKey(i, date){ return clsPrefix() + 'cntTime:' + i + ':' + date; }
