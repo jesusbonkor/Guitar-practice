@@ -151,8 +151,36 @@ function setSync(state){
   note.textContent = txt;
 }
 
-/* 전체 읽기: 고른 반의 모든 키(녹음 본문 제외) + 녹음 정보 */
+/* 반 전환·새로고침이 폴링과 겹쳐도 읽기가 사라지지 않게 줄을 세운다.
+   (예전에는 읽는 중이면 곧바로 false 를 돌려줘, 그 반의 학생이 아예 안 보였다) */
+var loadPromise = null, queuedLoad = null, lastLoadOk = null;
 function fullLoad(){
+  if (moving) return Promise.resolve(false);
+  if (loadPromise){
+    if (!queuedLoad){
+      var again = function(){ queuedLoad = null; return fullLoad(); };
+      queuedLoad = loadPromise.then(again, again);
+    }
+    return queuedLoad;
+  }
+  /* 짧은 폴이 도는 중이면 끝날 때까지 기다렸다가 읽는다 */
+  if (syncing){
+    return new Promise(function(resolve){
+      var wait = function(){
+        if (syncing){ setTimeout(wait, 120); return; }
+        resolve(fullLoad());
+      };
+      wait();
+    });
+  }
+  loadPromise = fullLoadNow();
+  var clear = function(){ loadPromise = null; };
+  loadPromise.then(clear, clear);
+  return loadPromise;
+}
+
+/* 전체 읽기: 고른 반의 모든 키(녹음 본문 제외) + 녹음 정보 */
+function fullLoadNow(){
   if (syncing || moving) return Promise.resolve(false);
   syncing = true;
   setSync('loading');
@@ -187,11 +215,12 @@ function fullLoad(){
       return loadAudioMeta(changed);
     })
     .then(function(ch){
-      syncing = false; loadedOnce = true; loadedCls = cls; setSync('ok');
+      syncing = false; loadedOnce = true; loadedCls = cls; lastLoadOk = true; setSync('ok');
       return ch;
     })
     .catch(function(){
       syncing = false;
+      lastLoadOk = false;
       setSync('error');
       return false;
     });
@@ -228,7 +257,8 @@ function loadAudioMeta(changed){
 function pollOnce(rerender){
   if (syncing || moving) return;
   pollTick++;
-  if (!loadedOnce || pollTick % FULL_EVERY === 0){ fullLoad().then(function(ch){ if (ch && rerender) rerender(); }); return; }
+  /* 이 반 자료를 아직 못 읽었으면(반 전환 직후 등) 짧은 폴 대신 전체를 읽는다 */
+  if (!loadedOnce || loadedCls !== cls || pollTick % FULL_EVERY === 0){ fullLoad().then(function(ch){ if (ch && rerender) rerender(); }); return; }
   syncing = true;
   var changed = false;
   var since = lastSyncTs;

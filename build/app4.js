@@ -133,6 +133,7 @@ function showLanding(name){
   $('lAuth').hidden = (landScreen !== 'auth');
   $('lTeacher').hidden = (landScreen !== 'teacher');
   paintLandBars();
+  if (landScreen === 'open' || landScreen === 'reg') loadClassCounts(); else paintLandCounts();
   if (landScreen === 'open') renderLandNames();
   window.scrollTo(0, 0);
 }
@@ -202,7 +203,10 @@ function renderLandNames(){
   for (var i = 0; i < PER; i++) if (isReg(i)) list.push(i);
   if (!list.length){
     if (fresh){
-      err.textContent = clsName() + '에는 아직 등록된 이름이 없어요. 아래에서 내 이름을 먼저 등록해 주세요.';
+      var other = otherClassWithStudents();
+      err.textContent = clsName() + '에는 아직 등록된 이름이 없어요.' +
+        (other ? ' ' + other + '반에 ' + (classCounts ? (classCounts[other] || 0) : 0) + '명이 있어요 — 위에서 ' + other + '반을 눌러 보세요.' :
+                 ' 아래에서 내 이름을 먼저 등록해 주세요.');
       err.hidden = false;
     } else {
       err.hidden = true;
@@ -220,6 +224,50 @@ function renderLandNames(){
     b.appendChild(el('span', 'lchev', '›'));
     b.addEventListener('click', function(){ startLandAuth(i); });
     box.appendChild(b);
+  });
+}
+
+/* 반별 학생 수(작은 읽기 1번). 반 이름 옆에 인원을 보여 주어
+   "지금 고른 반에 학생이 없다"와 "학생이 아예 없다"를 헷갈리지 않게 한다. */
+var classCounts = null;
+function loadClassCounts(){
+  classCounts = null;
+  return fetch(TABLE + '?select=key&key=like.' + encodeURIComponent('c:*:stu:*:phone') + '&limit=1000',
+               { headers: hdr(), cache:'no-store' })
+    .then(function(r){ return r.ok ? r.json() : []; })
+    .then(function(rows){
+      var c = { A: 0, B: 0, C: 0 };
+      for (var i = 0; i < rows.length; i++){
+        var m = /^c:([ABC]):stu:\d+:phone$/.exec(rows[i].key || '');
+        if (m) c[m[1]] += 1;
+      }
+      classCounts = c;
+      paintLandCounts();
+      if (landScreen === 'open') renderLandNames();   /* 빈 반 안내에 인원수를 넣기 위해 */
+      return c;
+    })
+    .catch(function(){ return null; });
+}
+function otherClassWithStudents(){
+  if (!classCounts) return '';
+  var best = '', n = 0;
+  CLASSES.forEach(function(c){
+    if (c === cls) return;
+    var k = classCounts[c] || 0;
+    if (k > n){ n = k; best = c; }
+  });
+  return best;
+}
+function paintLandCounts(){
+  ['lRegClassBar', 'lOpenClassBar', 'classBar'].forEach(function(id){
+    var bar = $(id);
+    if (!bar) return;
+    var kids = bar.children;
+    for (var i = 0; i < kids.length; i++){
+      var c = kids[i].getAttribute('data-cls');
+      var n = classCounts ? (classCounts[c] || 0) : 0;
+      kids[i].textContent = n > 0 ? (c + '반 · ' + n + '명') : (c + '반');
+    }
   });
 }
 
@@ -295,7 +343,11 @@ function doLandRegister(){
     toast(nm + ' 님, ' + clsName() + ' ' + (slot + 1) + '번으로 등록했어요.', 3400);
   }
   if (loadedCls === cls && loadedOnce){ put(); return; }
-  fullLoad().then(put, put);
+  /* 명단을 못 읽은 채로 등록하면 다른 학생 자리를 덮어쓸 수 있으니, 읽은 뒤에만 등록한다 */
+  fullLoad().then(function(){
+    if (loadedCls !== cls || !loadedOnce){ fail('학생 명단을 불러오지 못했어요. 연결을 확인하고 다시 눌러 주세요.'); return; }
+    put();
+  });
 }
 
 function doLandTeacher(){
@@ -890,6 +942,7 @@ function boot(){
   if (c0 && CLASSES.indexOf(c0) >= 0) cls = c0;
   buildClassBar();
   buildLandBars();
+  loadClassCounts();
   buildAllCards();
   buildPractice();
   buildEvalGrid();
@@ -1021,7 +1074,11 @@ $('nextMonth').addEventListener('click', function(){
 });
 $('refreshBtn').addEventListener('click', function(){
   toast('새로 불러오는 중…', 1600);
-  fullLoad().then(function(){ repaintAfterSync(); toast('새로 불러왔어요.', 1800); });
+  fullLoad().then(function(){
+    repaintAfterSync();
+    if (lastLoadOk === false) toast('불러오지 못했어요 · 연결을 확인하고 다시 눌러 주세요', 2600);
+    else toast('새로 불러왔어요.', 1800);
+  });
 });
 
 boot();

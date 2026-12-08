@@ -52,7 +52,8 @@ def _parse_in(value):
 
 
 class MockKV:
-    def __init__(self, seed=None):
+    def __init__(self, seed=None, delay_ms=0):
+        self.delay_ms = delay_ms
         self.rows = {}
         self.seq = 0
         for k, v in (seed or {}).items():
@@ -96,6 +97,8 @@ class MockKV:
         route.fulfill(status=200, headers=headers, body=body)
 
     def _route(self, route):
+        if self.delay_ms:
+            time.sleep(self.delay_ms / 1000.0)
         try:
             self._handle(route)
         except Exception as e:            # noqa: BLE001 - 시험 도구: 오류를 화면에 그대로

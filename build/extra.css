@@ -88,8 +88,9 @@
   .gbox{display:block}
   .gbox svg{width:100%;height:auto;display:block;max-height:150px}
   .gname{
-    margin:4px 0 0;font-size:12.5px;font-weight:800;color:var(--ink);
-    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    margin:4px 0 0;font-size:12.5px;font-weight:800;color:var(--ink);line-height:1.3;
+    word-break:keep-all;overflow-wrap:anywhere;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
   }
   .gmeta{margin:2px 0 0;font-size:11px;color:var(--ink-2);font-variant-numeric:tabular-nums}
   .gmeta b{color:var(--stamp);font-weight:800}

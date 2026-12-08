@@ -346,6 +346,8 @@ function paintEval(i){
     c.memoTx.textContent = '';
     c.memo.hidden = true;
   }
+  /* 도장이 있을 때만 이름 줄 오른쪽에 도장 자리를 비워 둔다(없으면 이름이 넓게 보이도록) */
+  c.root.classList.toggle('hasmark', !c.mark.hidden);
 }
 
 var evalModal = $('evalModal');
