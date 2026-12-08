@@ -146,3 +146,16 @@
   - headless 실측(모두 **목 Supabase**, 운영 DB 무변경): `test-narrow.py` **1216/1216**(3폭 × 2글꼴 — 새 항목 9개×6회: 단추 이름/`퇴학` 0건/`＋ 과제 넣기`·과제 입력칸 0개/과제 읽기 전용 표시/전화 왼쪽 정렬/평가 단추 전체 폭/반 옮기기·내보내기 같은 줄 두 칸(높이·폭·위치)/줄 밖 넘침 없음/글자 잘림·줄바꿈 없음 + `정말요?` 확인 문구가 단추 안에 들어옴), `test-ko-wrap.py` **335/335**, `test-vertical-names.py` **127/127**, `test-sched.py` **72/72**. `test-transfer.py` 문구도 `내보내기`·`정말요?` 로 맞춤.
   - 배포판 **읽기 전용 스모크 14/14**(`smoke-live-readonly.py`, GET 외 차단): 실제 A반 4명(신영철·임 차영·변장수·박종일) 카드에서 `평가 도장 찍기`·`반 옮기기`·`내보내기`, `전화 010-****-2404`, `퇴학`·`＋ 과제 넣기` 0건, 잘림 0, JS 오류 0, **kv_store 쓰기 요청 0건**.
   - 스크린샷: `/workspace/browser/teacher-320x640-big.png`(320×640 글꼴 125%), `teacher-360x800.png`, `teacher-360x800-big.png`, `teacher-card0-320x640-big.png`(카드 하나), `teacher-export-armed-320x640-big.png`(`정말요?` 상태), `teacher-live-360.png`(배포판 실제 A반) — 목 데이터 판은 `work/guitar-practice-web/build/shots-narrow/`.
+
+- 12차 배포: 2026-12-09 06:4x KST · `746b9ea` "반별(A·B·C) 입장 번호키: 학생은 반을 열 때 4자리 번호, 선생님은 🔑 입장 번호에서 확인·변경"
+  - index.html **253,378 B**, md5 `fe535ae65e112464a3f906e20a5dff1f` (로컬 = 배포판, `curl` 일치 · HTTP 200)
+  - **반별 입장 번호**: 학생이 `처음 왔어요`·`이미 등록했어요` 로 반을 열 때 4자리 번호를 묻는다. 키는 `c:{반}:entry:pin`, 저장된 값이 없으면 A·B·C 각각 기본값(문서에는 적지 않음). 번호는 숫자 4자리만 받는다.
+    - 이 기기가 넣은 번호를 `localStorage`(`guitar_entry_{반}`)에 **번호 그대로** 기억 → 다음부터는 묻지 않고, 선생님이 번호를 바꾸면 지난 값과 달라져 **자동 입장도 막히고** 새 번호를 다시 묻는다.
+    - 반을 바꾸면(입장 화면 반 칩, 등록 화면 반 칩) 그 반 번호를 따로 묻는다. 닫으면 반이 바뀌지 않는다.
+    - 선생님 모드에서는 번호를 묻지 않고 A·B·C반을 자유롭게 오간다(`enterClass` 가 `isTeacher()` 면 그대로 통과).
+    - 저장소를 못 읽으면(`entryPinsOk = false`) 잠그지 않는다 — 연결이 끊겨 수첩 자체를 못 여는 상황에서 학생이 갇히지 않게.
+  - **선생님 설정**: 주간 수첩 반 일정 줄 옆 `🔑 입장 번호`(선생님에게만) → 시트에 A·B·C 세 줄, 지금 번호가 그대로 보이고 고쳐서 `저장`. 바꾼 반만 `store.set` 하고 그 기기에 기억된 지난 번호는 지운다. 4자리가 아니면 저장하지 않고 안내한다.
+  - **문서**: `README.md`·`DEPLOY.md` 에서 선생님 기본 PIN 표기를 없앴다(실제 번호는 앱 코드에만). 반 입장 번호도 문서에 숫자를 적지 않는다.
+  - headless 실측(모두 **목 Supabase**, 운영 DB 무변경): **`test-entry-pin.py` 신설 124/124** — 기본값/저장값/틀린·짧은 번호 거부/기억·재입장/반 전환/등록 게이트/선생님 무질문 전환/설정 창 표시·저장·거부/번호 변경 뒤 자동 입장 차단/키 이름 공간/320·360 × 글꼴 125% 잘림·가로넘침 0/문서에 번호 없음. 기존 검수 유지: `test-narrow.py` **1216/1216**, `test-ko-wrap.py` **335/335**, `test-vertical-names.py` **127/127**, `test-sched.py` **72/72**(모두 입장 번호 창을 통과시키는 `entry_pin_util.pass_entry*` 도우미 추가).
+  - 배포판 **읽기 전용 스모크 21/21**(`smoke-live-readonly.py`, GET 외 차단): 입장 화면·반 입장 번호 창(학생)·선생님 주간·`🔑 입장 번호` 설정 창에 A·B·C 세 반 번호 표시, 잘림 0, JS 오류 0, **kv_store 쓰기 요청 0건**(운영 `c:*:entry:pin` 행 아직 없음 → 기본값으로 뜸).
+  - 스크린샷: `work/guitar-practice-web/build/shots-entry/entry-pin-360.png`(학생 4자리 창), `teacher-entry-pins-360.png`·`-390.png`(선생님 반별 번호), `build/shots-ko/live-entry-pin-360.png`·`live-teacher-entry-pins-360.png`(배포판).
