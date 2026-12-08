@@ -7,6 +7,8 @@
 """
 import json, os, re, sys, urllib.parse, urllib.request
 from playwright.sync_api import sync_playwright
+sys.path.insert(0, '/workspace/work/guitar-practice-web')
+from entry_pin_util import pass_entry_any
 
 LOCAL = os.environ.get('LOCAL', '')
 if LOCAL:
@@ -222,7 +224,7 @@ with sync_playwright() as p:
     ps.goto(URL, wait_until='load')
     ps.wait_for_selector('html[data-boot="ready"]', timeout=25000)
     ps.wait_for_timeout(400)
-    ps.click('#lGoReg')
+    ps.click('#lGoReg'); pass_entry_any(ps)
     ps.fill('#lRegName', '자료테스트')
     ps.fill('#lRegPhone', '010-9999-0000')
     ps.click('#lRegOk')
