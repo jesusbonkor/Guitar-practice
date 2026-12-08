@@ -9,7 +9,7 @@ var TABLE = SUPA_URL + '/rest/v1/kv_store';
 var CLASSES = ['A', 'B', 'C'];
 var PER = 20;
 var DAYS_NAME = ['월','화','수','목','금','토','일'];
-var DEFAULT_HW = '하루 20분 · 코드 전환 50번';
+var LEGACY_HW = '하루 20분 · 코드 전환 50번';   /* 예전 기본값으로 저장된 값은 빈 과제로 본다(DB는 건드리지 않음) */
 var MAX_BYTES = 500 * 1024;
 var MAX_LABEL = '500KB';
 var MAX_NOTE = 60;
@@ -69,6 +69,15 @@ function fmtWhen(iso){
   var d = new Date(iso);
   if (isNaN(d.getTime())) return '';
   return (d.getMonth()+1) + '/' + d.getDate() + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+}
+
+/* 입력칸(textarea)을 글자 길이에 맞춰 늘린다 — 세로 화면에서 글이 잘리지 않게 */
+function fitGrow(ta){
+  if (!ta) return;
+  ta.style.height = 'auto';
+  var border = ta.offsetHeight - ta.clientHeight;
+  var h = ta.scrollHeight + (border > 0 ? border : 0);
+  if (h > 0) ta.style.height = h + 'px';
 }
 
 /* ═══════════════ 저장소 (Supabase kv_store + 메모리 캐시) ═══════════════ */
@@ -381,7 +390,10 @@ function liveName(i){
 }
 function hwOf(i){
   var v = store.get(hwKey(i));
-  return v === null ? DEFAULT_HW : String(v);
+  if (v === null) return '';
+  var t = String(v).trim();
+  if (t === LEGACY_HW) return '';   /* 옛 기본 문구는 적힌 과제로 치지 않는다 */
+  return String(v);
 }
 function goalOf(i){
   var v = store.get(goalKey(i));

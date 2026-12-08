@@ -109,16 +109,32 @@ function buildCard(i){
   trow.appendChild(moveBtn);
   trow.appendChild(phoneRow);
 
-  /* 과제 */
+  /* 과제 — 비어 있으면 그 줄은 그리지 않는다(적은 사람만 보임) */
   var hw = el('div', 'hw');
   var hwLabel = el('span', 'hw-label', '과제');
-  var hwInput = document.createElement('input');
+  /* 여러 줄로 늘어나는 입력칸(textarea) — 긴 과제도 잘리지 않고 다 보인다 */
+  var hwInput = document.createElement('textarea');
   hwInput.className = 'hw-input';
-  hwInput.type = 'text';
+  hwInput.rows = 1;
   hwInput.maxLength = 40;
   hwInput.autocomplete = 'off';
+  hwInput.spellcheck = false;
   hwInput.setAttribute('aria-label', '학생 ' + (i + 1) + ' 이번 주 과제');
-  hw.appendChild(hwLabel); hw.appendChild(hwInput);
+  var hwText = el('span', 'hw-text', '');
+  hw.appendChild(hwLabel); hw.appendChild(hwInput); hw.appendChild(hwText);
+  var hwAdd = document.createElement('button');
+  hwAdd.type = 'button';
+  hwAdd.className = 'hw-add';
+  hwAdd.textContent = '＋ 과제 넣기';
+  hwAdd.setAttribute('aria-label', '학생 ' + (i + 1) + ' 이번 주 과제 넣기');
+  hwAdd.addEventListener('click', function(){
+    if (!canEdit(i)) return;
+    hw.hidden = false;
+    hwAdd.hidden = true;
+    hwInput.value = '';
+    fitGrow(hwInput);
+    try { hwInput.focus(); } catch(e){}
+  });
 
   /* 요일 도장 */
   var days = el('div', 'days');
@@ -228,13 +244,15 @@ function buildCard(i){
   card.appendChild(top);
   card.appendChild(trow);
   card.appendChild(hw);
+  card.appendChild(hwAdd);
   card.appendChild(days);
   card.appendChild(rec);
   card.appendChild(memo);
   card.appendChild(mark);
 
   cards[i] = {
-    root: card, name: name, hw: hwInput, hwRow: hw, countB: countB, count: count,
+    root: card, name: name, hw: hwInput, hwRow: hw, hwText: hwText, hwAdd: hwAdd,
+    countB: countB, count: count,
     countMin: countMin, metag: metag, days: dayEls,
     empty: empty, has: has, rec: rec, play: playBtn, fill: fill, dur: dur,
     when: when, size: size, msg: msg, durTotal: 0, msgTimer: null,
@@ -258,13 +276,19 @@ function buildCard(i){
   });
   hwInput.addEventListener('input', function(){
     if (!canEdit(i)) return;
+    fitGrow(hwInput);
     scheduleSave(hwKey(i), hwInput.value);
+  });
+  /* 한 줄짜리 과제 칸이라 Enter 는 저장(포커스 내보내기)로 쓴다 */
+  hwInput.addEventListener('keydown', function(e){
+    if (e.key === 'Enter'){ e.preventDefault(); hwInput.blur(); }
   });
   hwInput.addEventListener('blur', function(){
     if (!canEdit(i)) return;
     var v = hwInput.value.trim();
     hwInput.value = v;
     flushSave(hwKey(i), v);
+    paintCard(i);
   });
 }
 
@@ -317,8 +341,16 @@ function paintCard(i){
   c.name.readOnly = !editable;
 
   var hw = hwOf(i);
-  if (document.activeElement !== c.hw && c.hw.value !== hw) c.hw.value = hw;
+  var hwEmpty = !hw;
+  var hwEditing = (document.activeElement === c.hw);
+  c.hwRow.hidden = hwEmpty && !hwEditing;
+  c.hw.hidden = !editable;
+  c.hwText.hidden = editable || hwEmpty;
+  c.hwAdd.hidden = !editable || !hwEmpty || hwEditing;
+  if (!hwEditing && c.hw.value !== hw) c.hw.value = hw;
+  if (c.hwText.textContent !== hw) c.hwText.textContent = hw;
   c.hw.readOnly = !editable;
+  if (editable && !hwEmpty) fitGrow(c.hw);
 
   var n = 0, wcnt = 0;
   for (var j = 0; j < 7; j++){

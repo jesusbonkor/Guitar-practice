@@ -4,6 +4,16 @@ import json, os, re, sys, time, urllib.parse, urllib.request
 from playwright.sync_api import sync_playwright
 
 URL = os.environ.get('URL', 'https://jesusbonkor.github.io/Guitar-practice/')
+# ── 안전장치: 운영 배포판·운영 Supabase 를 향한 실행을 막는다 ────────────────
+# 이 시험은 kv_store 의 demo:* 키를 지우고 학생 자리(c:*:stu:N)를 초기화하는 등
+# **운영 데이터를 실제로 고친다**. 그래서 기본은 목/로컬만 허용하고,
+# 정말 필요할 때만 ALLOW_LIVE=1 을 붙여 실행한다.
+if 'localhost' not in URL and '127.0.0.1' not in URL and os.environ.get('ALLOW_LIVE') != '1':
+    print('!! 운영 배포판(%s)을 향한 실행이라 중단합니다.' % URL)
+    print('   로컬/목으로 돌리려면 LOCAL=1 (또는 URL=http://127.0.0.1:PORT/index.html),')
+    print('   정말 운영에 대고 시험하려면 ALLOW_LIVE=1 을 붙여 주세요.')
+    raise SystemExit(2)
+
 SUPA = 'https://iprekzbmihikvpabeems.supabase.co/rest/v1/kv_store'
 KEY = 'sb_publishable_iux0uH1posnEOJhbFl8UbQ_lMARmWXB'
 TODAY = '2026-12-08'

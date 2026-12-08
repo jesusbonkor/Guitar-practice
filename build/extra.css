@@ -199,7 +199,7 @@
   /* ───────── 선생님: 시범 영상 올리기 ───────── */
   .demo-head{flex-wrap:wrap;row-gap:4px}
   .demo-eyebrow{flex:1 0 auto}
-  .demo-tools{flex:none;display:flex;align-items:center;gap:8px;margin-left:auto;margin-right:-2px}
+  .demo-tools{flex:0 1 auto;display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:2px 8px;margin-left:auto;margin-right:0}
   .demo-tools .demo-ext{margin-right:0}
   .demo-ext.vid{color:var(--stamp-2)}
   .demo-ext.file{color:var(--stamp-2)}
@@ -270,7 +270,7 @@
   .df-thumb{display:block;width:100%;height:100%;object-fit:contain;background:var(--card-2)}
   .df-fallback{
     padding:4px;text-align:center;font-size:9.5px;font-weight:800;line-height:1.35;
-    color:var(--ink-3);word-break:break-all;
+    color:var(--ink-3);word-break:keep-all;overflow-wrap:anywhere;
   }
   .df-item.pdf .df-open{
     display:flex;align-items:center;gap:7px;min-height:46px;padding:0 10px;
@@ -280,7 +280,8 @@
   .df-ico{flex:none;font-size:15px;line-height:1}
   .df-name{
     flex:1;min-width:0;font-size:11.5px;font-weight:800;line-height:1.35;color:var(--ink-2);
-    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+    word-break:keep-all;overflow-wrap:break-word;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
   }
   .df-del{
     min-height:26px;padding:0 6px;border-radius:7px;font-family:inherit;
@@ -425,3 +426,38 @@
   }
   .lnote{word-break:keep-all;text-wrap:balance}
   .shared-note span{word-break:keep-all;text-wrap:balance}
+
+  /* ───────── 이번 주 과제 설명 (시범 연주 박스 안) ───────── */
+  .demo-desc{
+    margin-top:9px;padding:9px 11px 10px;border-radius:11px;
+    border:1px solid var(--rule);background:var(--card-2);
+  }
+  .demo-desc-label{
+    margin:0 0 4px;font-size:10px;font-weight:800;letter-spacing:.1em;color:var(--stamp-2);
+  }
+  .demo-desc-tx{
+    margin:0;font-size:12.5px;font-weight:700;line-height:1.55;color:var(--ink-2);
+    white-space:pre-line;word-break:keep-all;overflow-wrap:break-word;
+  }
+  .demo-desc-tools{display:flex;justify-content:flex-end;margin-top:5px}
+  .demo-desc-edit{
+    min-height:30px;padding:0 2px;font-family:inherit;font-size:11px;font-weight:800;
+    color:var(--ink-3);text-decoration:underline;text-underline-offset:2px;
+  }
+  .demo-desc-edit:active{color:var(--ink-2)}
+  .demo-desc-add{
+    display:block;width:100%;min-height:38px;margin-top:9px;padding:7px 10px;
+    border:1px dashed var(--rule-2);border-radius:10px;background:transparent;
+    color:var(--ink-3);font-family:inherit;font-size:11.5px;font-weight:700;
+    line-height:1.45;text-align:left;word-break:keep-all;
+  }
+  .demo-desc-add:active{background:var(--card-2);color:var(--ink-2)}
+  .demo-desc-in{
+    display:block;width:100%;min-height:64px;padding:8px 10px;border-radius:9px;
+    border:1px solid var(--rule-2);background:var(--card);color:var(--ink);
+    font-family:inherit;font-size:12.5px;line-height:1.5;resize:none;overflow:hidden;field-sizing:content;
+    word-break:keep-all;overflow-wrap:break-word;
+  }
+  .demo-desc-in:focus{outline:none;border-color:var(--stamp-2);box-shadow:0 0 0 3px var(--stamp-soft)}
+  .demo-desc-cnt{margin-top:3px;text-align:right;font-size:10.5px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+  .demo-desc-btns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr);gap:6px}

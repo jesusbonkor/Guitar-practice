@@ -887,6 +887,7 @@ function resetDemoView(){
   videoFormOpen = false;
   filesFormOpen = false;
   titleEditOpen = false;
+  descOpen = false;
   videoDelArmed = false;
   clearTimeout(videoDelTimer);
   if (demoVid){ try { demoVid.pause(); } catch(e){} demoVid = null; }

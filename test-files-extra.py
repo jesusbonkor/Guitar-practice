@@ -1,10 +1,20 @@
 #!/usr/bin/env python3
 """추가 검수: PDF 카드가 실제로 새 탭에 열리는지 / 자료 10개 상한 안내"""
-import json, urllib.parse, urllib.request, sys, time
+import json, os, urllib.parse, urllib.request, sys, time
 from playwright.sync_api import sync_playwright
 
 URL = 'https://jesusbonkor.github.io/Guitar-practice/'
 SUPA = 'https://iprekzbmihikvpabeems.supabase.co/rest/v1/kv_store'
+# ── 안전장치: 운영 배포판·운영 Supabase 를 향한 실행을 막는다 ────────────────
+# 이 시험은 kv_store 의 demo:* 키를 지우고 학생 자리(c:*:stu:N)를 초기화하는 등
+# **운영 데이터를 실제로 고친다**. 그래서 기본은 목/로컬만 허용하고,
+# 정말 필요할 때만 ALLOW_LIVE=1 을 붙여 실행한다.
+if 'localhost' not in URL and '127.0.0.1' not in URL and os.environ.get('ALLOW_LIVE') != '1':
+    print('!! 운영 배포판(%s)을 향한 실행이라 중단합니다.' % URL)
+    print('   로컬/목으로 돌리려면 LOCAL=1 (또는 URL=http://127.0.0.1:PORT/index.html),')
+    print('   정말 운영에 대고 시험하려면 ALLOW_LIVE=1 을 붙여 주세요.')
+    raise SystemExit(2)
+
 STO = 'https://iprekzbmihikvpabeems.supabase.co/storage/v1'
 KEY = 'sb_publishable_iux0uH1posnEOJhbFl8UbQ_lMARmWXB'
 H = {'apikey': KEY, 'Authorization': 'Bearer ' + KEY}

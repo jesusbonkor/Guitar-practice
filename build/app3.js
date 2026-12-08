@@ -402,9 +402,11 @@ function openEval(i){
     (weekDates[6].getMonth()+1) + '월 ' + weekDates[6].getDate() + '일 · ' + relText();
   var note = store.get(evalNoteKey(i, weekKeys[0])) || '';
   evalNoteIn.value = note.slice(0, MAX_NOTE);
+  fitEvalNote();
   evalCount.textContent = evalNoteIn.value.length + '/' + MAX_NOTE;
   paintSheetBadges();
   evalModal.hidden = false;
+  fitEvalNote();                       /* 시트가 보인 뒤 높이를 맞춘다 */
   var kids = evalGrid.children, target = null;
   for (var k = 0; k < kids.length; k++) if (kids[k].classList.contains('on')){ target = kids[k]; break; }
   try { (target || kids[0] || evalCloseBtn).focus({ preventScroll: true }); } catch(e){}
@@ -437,9 +439,11 @@ evalCancel.addEventListener('click', closeEval);
 evalCloseBtn.addEventListener('click', closeEval);
 evalModal.addEventListener('click', function(ev){ if (ev.target === evalModal) closeEval(); });
 evalClear.addEventListener('click', function(){ sheetBadge = ''; paintSheetBadges(); });
+function fitEvalNote(){ fitGrow(evalNoteIn); }
 evalNoteIn.addEventListener('input', function(){
   var v = evalNoteIn.value.slice(0, MAX_NOTE);
   if (evalNoteIn.value !== v) evalNoteIn.value = v;
+  fitEvalNote();
   evalCount.textContent = v.length + '/' + MAX_NOTE;
 });
 evalNoteIn.addEventListener('keydown', function(ev){
@@ -592,10 +596,12 @@ function paintDemo(isTap){
     titleEditOpen = false;
   }
 
+  /* 이번 주 과제 설명 (학생·선생님 모두) — 없으면 학생 화면에는 아무것도 그리지 않는다 */
+  renderDemoDesc();
+
   /* 반별 자료(PDF·사진) — 없으면 칸을 그리지 않는다 */
   var filesBox = demoFilesBox(fileList);
   if (filesBox) demoBody.appendChild(filesBox);
-
   if (isHttp(savedUrl)){
     var a = document.createElement('a');
     a.className = 'demo-ext-link';
@@ -624,6 +630,116 @@ function paintDemo(isTap){
   if (videoFormOpen) renderVideoForm();
   if (demoFormOpen) renderDemoForm();
 }
+/* ═══════════════ 이번 주 과제 설명 (c:{반}:demo:desc) ═══════════════ */
+var descOpen = false;
+var DEMO_DESC_MAX = 120;
+
+function demoDesc(){ return demoGet('demo:desc'); }
+
+function renderDemoDesc(){
+  var d = demoDesc();
+  /* 고치는 중에는 입력칸만 (같은 글이 두 번 보이지 않게) */
+  if (isTeacher() && descOpen){
+    demoBody.appendChild(demoDescForm());
+    fitGrow(document.getElementById('demoDescIn'));
+    return;
+  }
+  if (d){
+    var box = el('div', 'demo-desc');
+    box.id = 'demoDescBox';
+    box.appendChild(el('p', 'demo-desc-label', '이번 주 과제'));
+    var tx = el('p', 'demo-desc-tx', d);
+    tx.id = 'demoDescTx';
+    box.appendChild(tx);
+    if (isTeacher() && !descOpen){
+      var tools = el('div', 'demo-desc-tools');
+      var ed = el('button', 'demo-desc-edit', descOpen ? '닫기' : '✎ 과제 설명 고치기');
+      ed.type = 'button';
+      ed.id = 'demoDescEdit';
+      ed.setAttribute('aria-expanded', descOpen ? 'true' : 'false');
+      ed.addEventListener('click', function(){
+        descOpen = !descOpen;
+        if (descOpen){ videoFormOpen = false; demoFormOpen = false; filesFormOpen = false; titleEditOpen = false; }
+        paintDemo(false);
+      });
+      tools.appendChild(ed);
+      box.appendChild(tools);
+    }
+    demoBody.appendChild(box);
+  } else if (isTeacher()){
+    var add = el('button', 'demo-desc-add', '✎ 이번 주 과제 설명 적기');
+    add.type = 'button';
+    add.id = 'demoDescAdd';
+    add.addEventListener('click', function(){
+      descOpen = true;
+      videoFormOpen = false; demoFormOpen = false; filesFormOpen = false; titleEditOpen = false;
+      paintDemo(false);
+    });
+    demoBody.appendChild(add);
+  }
+}
+
+function demoDescForm(){
+  var form = el('div', 'demo-form');
+  form.appendChild(el('p', 'demo-lead', '이번 주 ' + clsName() +
+    ' 과제를 적어 두면 학생 수첩의 시범 연주 칸에도 함께 보입니다. (선생님만 · ' + DEMO_DESC_MAX + '자까지)'));
+
+  var ta = document.createElement('textarea');
+  ta.className = 'demo-desc-in';
+  ta.id = 'demoDescIn';
+  ta.maxLength = DEMO_DESC_MAX;
+  ta.rows = 2;
+  ta.autocomplete = 'off';
+  ta.placeholder = '예: 이번 주는 코드 전환 50번, 하루 20분씩 연습해 오세요.';
+  ta.value = demoDesc();
+  ta.setAttribute('aria-label', '이번 주 ' + clsName() + ' 과제 설명');
+
+  var cnt = el('p', 'demo-desc-cnt', '');
+  cnt.id = 'demoDescCnt';
+  function paintCnt(){ cnt.textContent = String(ta.value.length) + '/' + DEMO_DESC_MAX; }
+  paintCnt();
+  fitGrow(ta);
+  ta.addEventListener('input', function(){
+    if (ta.value.length > DEMO_DESC_MAX) ta.value = ta.value.slice(0, DEMO_DESC_MAX);
+    paintCnt();
+    fitGrow(ta);
+  });
+
+  var btns = el('div', 'demo-desc-btns');
+  var ok = el('button', 'tbtn primary', '저장');
+  ok.type = 'button';
+  ok.id = 'demoDescSave';
+  var clear = el('button', 'tbtn', '지우기');
+  clear.type = 'button';
+  clear.id = 'demoDescClear';
+  clear.hidden = !demoDesc();
+  var cancel = el('button', 'tbtn', '닫기');
+  cancel.type = 'button';
+  cancel.id = 'demoDescCancel';
+  btns.appendChild(clear); btns.appendChild(ok); btns.appendChild(cancel);
+
+  form.appendChild(ta); form.appendChild(cnt); form.appendChild(btns);
+
+  ok.addEventListener('click', function(){
+    var v = String(ta.value || '').replace(/[\s]+$/, '');
+    v = v.slice(0, DEMO_DESC_MAX);
+    if (v) store.set(clsPrefix() + 'demo:desc', v);
+    else store.del(clsPrefix() + 'demo:desc');
+    descOpen = false;
+    paintDemo(false);
+    toast(v ? '이번 주 과제 설명을 적었어요.' : '과제 설명을 비웠어요.', 2800);
+  });
+  clear.addEventListener('click', function(){
+    store.del(clsPrefix() + 'demo:desc');
+    descOpen = false;
+    paintDemo(false);
+    toast('과제 설명을 지웠어요.', 2400);
+  });
+  cancel.addEventListener('click', function(){ descOpen = false; paintDemo(false); });
+
+  return form;
+}
+
 function loadDemoFallback(cb){
   if (window.DEMO_VIDEO_SRC){ cb(); return; }
   var s = document.createElement('script');
@@ -691,21 +807,21 @@ function renderDemoForm(){
 }
 if (demoExtBtn) demoExtBtn.addEventListener('click', function(){
   demoFormOpen = !demoFormOpen;
-  if (demoFormOpen){ videoFormOpen = false; filesFormOpen = false; titleEditOpen = false; }
+  if (demoFormOpen){ videoFormOpen = false; filesFormOpen = false; titleEditOpen = false; descOpen = false; }
   paintDemo(false);
 });
 
 /* ── 선생님: 시범 연주 영상 직접 올리기 (Supabase Storage) ── */
 if (demoVidBtn) demoVidBtn.addEventListener('click', function(){
   videoFormOpen = !videoFormOpen;
-  if (videoFormOpen){ demoFormOpen = false; filesFormOpen = false; titleEditOpen = false; }
+  if (videoFormOpen){ demoFormOpen = false; filesFormOpen = false; titleEditOpen = false; descOpen = false; }
   paintDemo(false);
 });
 
 /* ── 선생님: 반별 자료(PDF·사진) 올리기 ── */
 if (demoFileBtn) demoFileBtn.addEventListener('click', function(){
   filesFormOpen = !filesFormOpen;
-  if (filesFormOpen){ videoFormOpen = false; demoFormOpen = false; titleEditOpen = false; }
+  if (filesFormOpen){ videoFormOpen = false; demoFormOpen = false; titleEditOpen = false; descOpen = false; }
   paintDemo(false);
 });
 
