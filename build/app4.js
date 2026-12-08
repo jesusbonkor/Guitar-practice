@@ -178,6 +178,7 @@ function useClass(c){
   cls = c;
   remember('guitar_class', c);
   rosterSig = '';
+  closeSched();
   buildAllCards();
   paintClassBar();
   paintLandBars();
@@ -699,6 +700,83 @@ function resetRegistration(i){
   }, 40);
 }
 
+/* ═══════════════ 선생님: 반 수업 일정 수정 ═══════════════ */
+var schedModal = $('schedModal'), schedDayBox = $('schedDays');
+var schedStartIn = $('schedStart'), schedEndIn = $('schedEnd');
+var schedPreview = $('schedPreview'), schedErr = $('schedErr');
+var schedPick = [], schedIsOpen = false, schedTrigger = null;
+
+function buildSchedChips(){
+  schedDayBox.textContent = '';
+  for (var d = 0; d < 7; d++){
+    var b = el('button', 'dchip');
+    b.type = 'button';
+    b.setAttribute('data-d', String(d));
+    b.setAttribute('aria-pressed', 'false');
+    b.textContent = DAYS_NAME[d];
+    b.addEventListener('click', function(ev){
+      var n = parseInt(ev.currentTarget.getAttribute('data-d'), 10);
+      var at = schedPick.indexOf(n);
+      if (at >= 0) schedPick.splice(at, 1); else schedPick.push(n);
+      schedPick.sort(function(a, b){ return a - b; });
+      paintSchedChips();
+      paintSchedPreview();
+    });
+    schedDayBox.appendChild(b);
+  }
+}
+function paintSchedChips(){
+  var kids = schedDayBox.children;
+  for (var i = 0; i < kids.length; i++){
+    var on = schedPick.indexOf(parseInt(kids[i].getAttribute('data-d'), 10)) >= 0;
+    kids[i].classList.toggle('on', on);
+    kids[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+}
+function paintSchedPreview(){
+  var s = hmOK(schedStartIn.value) || SCHED_DEF_START;
+  var e = hmOK(schedEndIn.value) || SCHED_DEF_END;
+  schedPreview.textContent = (schedPick.length ? schedDaysText(schedPick) + ' ' : '') + schedTimeText({ days: schedPick, start: s, end: e });
+}
+function schedFail(msg){
+  schedErr.textContent = msg;
+  schedErr.hidden = false;
+}
+function openSched(){
+  if (!isTeacher() || schedIsOpen) return;
+  var sc = schedOf(cls);
+  schedPick = sc.days.slice();
+  schedStartIn.value = sc.start;
+  schedEndIn.value = sc.end;
+  $('schedTitle').textContent = clsName() + ' 수업 일정';
+  $('schedSub').textContent = '학생 화면에도 이 일정이 함께 보입니다.';
+  schedErr.hidden = true;
+  paintSchedChips();
+  paintSchedPreview();
+  schedTrigger = $('weekSchedBtn');
+  schedIsOpen = true;
+  schedModal.hidden = false;
+  setTimeout(function(){ try { $('schedClose').focus({ preventScroll: true }); } catch(e){} }, 50);
+}
+function closeSched(){
+  if (!schedIsOpen) return;
+  schedIsOpen = false;
+  schedModal.hidden = true;
+  schedErr.hidden = true;
+  if (schedTrigger && !schedTrigger.hidden){ try { schedTrigger.focus({ preventScroll: true }); } catch(e){} }
+  schedTrigger = null;
+}
+function saveSched(){
+  if (!isTeacher() || !schedIsOpen) return;
+  if (!schedPick.length){ schedFail('수업 요일을 하나 이상 골라 주세요.'); return; }
+  var s = hmOK(schedStartIn.value), e = hmOK(schedEndIn.value);
+  if (!s || !e){ schedFail('시작 시간과 끝 시간을 모두 넣어 주세요.'); return; }
+  store.set(schedKey(cls), JSON.stringify({ days: schedPick.slice(), start: s, end: e }));
+  paintWeekHeader();
+  toast(clsName() + ' 수업 일정을 바꿨어요 · ' + schedLine(), 3800);
+  closeSched();
+}
+
 /* ═══════════════ 반 · 보기 전환 · 시작 ═══════════════ */
 function buildClassBar(){
   ['classBar'].forEach(function(id){
@@ -815,6 +893,7 @@ function boot(){
   buildAllCards();
   buildPractice();
   buildEvalGrid();
+  buildSchedChips();
   paintWho();
   paintWeekHeader();
   setView('week');
@@ -878,6 +957,20 @@ $('moveClose').addEventListener('click', closeMove);
 moveModal.addEventListener('click', function(ev){ if (ev.target === moveModal) closeMove(); });
 document.addEventListener('keydown', function(ev){
   if (ev.key === 'Escape' && !moveModal.hidden){ ev.preventDefault(); closeMove(); }
+});
+
+/* ── 반 수업 일정 시트 ── */
+$('weekSchedBtn').addEventListener('click', openSched);
+$('schedSave').addEventListener('click', saveSched);
+$('schedCancel').addEventListener('click', closeSched);
+$('schedClose').addEventListener('click', closeSched);
+schedModal.addEventListener('click', function(ev){ if (ev.target === schedModal) closeSched(); });
+['input', 'change'].forEach(function(evName){
+  schedStartIn.addEventListener(evName, function(){ schedErr.hidden = true; paintSchedPreview(); });
+  schedEndIn.addEventListener(evName, function(){ schedErr.hidden = true; paintSchedPreview(); });
+});
+document.addEventListener('keydown', function(ev){
+  if (ev.key === 'Escape' && !schedModal.hidden){ ev.preventDefault(); closeSched(); }
 });
 
 /* ── 입장 화면 ── */

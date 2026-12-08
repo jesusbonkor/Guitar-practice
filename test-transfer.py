@@ -236,7 +236,7 @@ with sync_playwright() as p:
     chk('B반 제목', page.inner_text('#demoEyebrow') == '이번 주 시범 연주 · B반', page.inner_text('#demoEyebrow'))
     chk('B반: 영상 없음 안내', '아직 B반 시범 연주 영상이 올라오지 않았어요' in page.inner_text('#demoBody'), page.inner_text('#demoBody'))
     chk('B반: 기본 영상 안 뜸(<video> 없음)', page.locator('#demoBody video').count() == 0)
-    chk('B반: 선생님 올리기 버튼', page.inner_text('#demoVid') == '🎬 B반 영상 올리기', page.inner_text('#demoVid'))
+    chk('B반: 선생님 올리기 버튼', page.inner_text('#demoVid') == '🎬 영상 올리기', page.inner_text('#demoVid'))
     page.screenshot(path=SHOT + '/demo-B-empty.png')
 
     # B반에 실제 영상 올리기

@@ -1017,6 +1017,61 @@
   .mlcs:disabled{cursor:default}
   .mnote{margin:10px 0 0;font-size:11.5px;line-height:1.5;color:var(--ink-3);word-break:keep-all}
   .mnote.bad{color:var(--stamp);font-weight:800}
+
+  /* ───────── 반별 수업 일정 (weekSub + 수정 시트) ───────── */
+  .wk-sub-row{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 6px;margin-top:1px}
+  .wk-sub{flex:none;max-width:100%;word-break:keep-all}
+  .wk-sched{
+    flex:none;display:inline-flex;align-items:center;gap:3px;
+    min-height:28px;padding:0 8px;border-radius:999px;
+    border:1px dashed var(--rule-2);background:var(--card);
+    color:var(--stamp);font-family:inherit;font-size:11px;font-weight:800;line-height:1;
+    cursor:pointer;
+  }
+  .wk-sched[hidden]{display:none}
+  .wk-sched:active{background:var(--stamp-soft)}
+
+  .dchips{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-top:8px}
+  .dchip{
+    min-height:46px;padding:0;border-radius:10px;border:1.5px solid var(--rule-2);
+    background:var(--card);color:var(--ink-2);font-family:inherit;font-size:14px;font-weight:800;
+    cursor:pointer;
+  }
+  .dchip:active{transform:scale(.97)}
+  .dchip.on{
+    border-color:var(--stamp);background:var(--stamp-soft);color:var(--ink);
+    box-shadow:inset 0 0 0 1px var(--stamp-soft);
+  }
+  .timerow{display:flex;align-items:center;gap:8px;margin-top:8px}
+  .tin{
+    flex:1;min-width:0;min-height:48px;padding:0 8px;
+    font-family:inherit;font-size:16px;font-weight:800;color:var(--ink);text-align:center;
+    background:var(--field);border:1.5px solid var(--rule-2);border-radius:11px;
+    -webkit-appearance:none;appearance:none;
+  }
+  .tin:focus{outline:none;border-color:var(--stamp-2);background:var(--card);box-shadow:0 0 0 3px var(--stamp-soft)}
+  .tsep{flex:none;font-size:16px;font-weight:800;color:var(--ink-3)}
+  .sched-prev{
+    margin:10px 0 0;padding:9px 11px;border-radius:11px;
+    background:var(--stamp-soft);color:var(--ink-2);
+    font-size:12px;line-height:1.5;word-break:keep-all;
+  }
+  .sched-prev b{font-size:13.5px;font-weight:800;color:var(--ink)}
+
+  /* ───────── 하단 안내: 한 줄씩 또렷한 점 목록 ───────── */
+  .foot{
+    margin:16px 2px 2px;text-align:left;
+    font-size:12px;line-height:1.6;word-break:keep-all;
+  }
+  .foot-list{list-style:none;padding:0}
+  .foot-list li{position:relative;margin:0 0 2px;padding-left:11px}
+  .foot-list li:last-child{margin-bottom:0}
+  .foot-list li::before{
+    content:"•";position:absolute;left:0;top:0;
+    color:var(--stamp-2);opacity:.8;
+  }
+  .lnote{word-break:keep-all;text-wrap:balance}
+  .shared-note span{word-break:keep-all;text-wrap:balance}
 </style>
 </head>
 <body>
@@ -1122,7 +1177,10 @@
         <div class="wk-mid">
           <span class="wk-badge" id="weekBadge">이번 주</span>
           <div class="wk-range" id="weekRange">12월 7일 ~ 12월 13일</div>
-          <div class="wk-sub" id="weekSub">2026년 · A반 · 월요일 6:00–7:30</div>
+          <div class="wk-sub-row">
+            <div class="wk-sub" id="weekSub">2026년 · A반 · 월요일 오후 6:00–7:30</div>
+            <button type="button" class="wk-sched" id="weekSchedBtn" hidden aria-label="이 반 수업 일정 수정"><span aria-hidden="true">✎</span> 일정 수정</button>
+          </div>
         </div>
         <button type="button" class="wk-btn" id="nextWeek" aria-label="다음 주 보기">›</button>
       </div>
@@ -1165,7 +1223,12 @@
       </div>
     </section>
 
-    <p class="foot">녹음은 학생마다 최근 1개만 보관됩니다(45초까지 녹음 가능).<br>요일 도장은 누르면 바로 저장됩니다.<br>오늘 연습은 3번 도장으로 체크하고, 3번을 채우면 오늘 요일 도장도 찍힙니다.<br>선생님 평가 도장은 선생님 모드에서 찍습니다(보고 있는 주에만).</p>
+    <ul class="foot foot-list">
+      <li>녹음은 1인 1개(최대 45초)만 보관됩니다.</li>
+      <li>요일 도장은 누르면 바로 저장됩니다.</li>
+      <li>하루 3번 도장을 채우면 오늘 요일 도장이 찍힙니다.</li>
+      <li>선생님 평가 도장은 선생님 화면에서 찍습니다.</li>
+    </ul>
   </main>
 
   <main id="viewMonth" hidden>
@@ -1180,7 +1243,12 @@
     </div>
     <p class="month-sum" id="monthSum"></p>
     <div class="grapes" id="grapeGrid"></div>
-    <p class="foot">포도알은 그 달의 날짜 수만큼 달립니다. 진한 보라색은 요일 도장을 찍은 날, 연한 보라는 연습만 한 날, 빈 윤곽은 쉰 날이에요.</p>
+    <ul class="foot foot-list">
+      <li>포도알은 그 달의 날짜 수만큼 달립니다.</li>
+      <li>진한 보라: 요일 도장을 찍은 날</li>
+      <li>연한 보라: 연습만 한 날</li>
+      <li>빈 윤곽: 쉰 날</li>
+    </ul>
   </main>
 </div>
 
@@ -1228,6 +1296,40 @@
     <div class="ebtns">
       <button type="button" class="ebtn" id="moveCancel">닫기</button>
       <button type="button" class="ebtn primary" id="moveOk" disabled>옮기기</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="schedModal" hidden role="dialog" aria-modal="true" aria-labelledby="schedTitle">
+  <div class="esheet">
+    <div class="grab" aria-hidden="true"></div>
+    <div class="ehead">
+      <div style="min-width:0">
+        <p class="eeyebrow">수업 일정</p>
+        <h2 id="schedTitle">수업 일정</h2>
+        <p class="esub" id="schedSub">학생 화면에도 이 일정이 함께 보입니다.</p>
+      </div>
+      <button type="button" class="ex" id="schedClose" aria-label="닫기">✕</button>
+    </div>
+    <div class="elabel-row">
+      <p class="elabel">수업 요일</p>
+      <span class="eopt" id="schedDayHint">여러 개 골라도 됩니다</span>
+    </div>
+    <div class="dchips" id="schedDays" role="group" aria-label="수업 요일"></div>
+    <div class="elabel-row">
+      <p class="elabel">수업 시간</p>
+      <span class="eopt">오전·오후는 시계에서 고르세요</span>
+    </div>
+    <div class="timerow">
+      <input id="schedStart" class="tin" type="time" step="600" value="18:00" aria-label="수업 시작 시간">
+      <span class="tsep" aria-hidden="true">–</span>
+      <input id="schedEnd" class="tin" type="time" step="600" value="19:30" aria-label="수업 끝 시간">
+    </div>
+    <p class="sched-prev" id="schedPrevBox">학생 화면에는 <b id="schedPreview">월요일 오후 6:00–7:30</b> 처럼 보입니다.</p>
+    <p class="l-err" id="schedErr" hidden></p>
+    <div class="ebtns">
+      <button type="button" class="ebtn" id="schedCancel">닫기</button>
+      <button type="button" class="ebtn primary" id="schedSave">저장</button>
     </div>
   </div>
 </div>
@@ -1523,6 +1625,68 @@ function ametaKey(i){ return clsPrefix() + 'ameta:' + i; }
 function evalBadgeKey(i, weekStart){ return clsPrefix() + 'eval:' + i + ':' + weekStart + ':badge'; }
 function evalNoteKey(i, weekStart){ return clsPrefix() + 'eval:' + i + ':' + weekStart + ':note'; }
 function clsName(){ return cls + '반'; }
+
+/* ═══════════════ 반별 수업 일정 (c:{반}:sched) ═══════════════
+   값: {"days":[0,2],"start":"18:00","end":"19:30"}  (days: 월=0 … 일=6)
+   저장된 값이 없으면 월요일 오후 6:00–7:30 */
+var SCHED_DEF_DAYS = [0];
+var SCHED_DEF_START = '18:00';
+var SCHED_DEF_END = '19:30';
+function schedKey(c){ return 'c:' + (c || cls) + ':sched'; }
+function hmOK(v){
+  var m = /^(\d{1,2}):(\d{2})$/.exec(String(v === null || v === undefined ? '' : v).trim());
+  if (!m) return '';
+  var h = parseInt(m[1], 10), mi = parseInt(m[2], 10);
+  if (isNaN(h) || isNaN(mi) || h > 23 || mi > 59) return '';
+  return pad(h) + ':' + pad(mi);
+}
+function schedOf(c){
+  var days = SCHED_DEF_DAYS.slice(), start = SCHED_DEF_START, end = SCHED_DEF_END;
+  var raw = store.get(schedKey(c));
+  if (raw){
+    var o = null;
+    try { o = JSON.parse(raw); } catch(e){ o = null; }
+    if (o && typeof o === 'object'){
+      if (Object.prototype.toString.call(o.days) === '[object Array]'){
+        var picked = [];
+        for (var i = 0; i < o.days.length; i++){
+          var d = parseInt(o.days[i], 10);
+          if (!isNaN(d) && d >= 0 && d <= 6 && picked.indexOf(d) < 0) picked.push(d);
+        }
+        picked.sort(function(a, b){ return a - b; });
+        if (picked.length) days = picked;
+      }
+      start = hmOK(o.start) || start;
+      end = hmOK(o.end) || end;
+    }
+  }
+  return { days: days, start: start, end: end };
+}
+function hmLabel(hm){
+  var p = String(hm || '').split(':');
+  var h = parseInt(p[0], 10), mi = p.length > 1 ? p[1] : '00';
+  if (isNaN(h)) return { ap: '오후', t: '6:00' };
+  var ap = h < 12 ? '오전' : '오후';
+  var h12 = h % 12;
+  if (h12 === 0) h12 = 12;
+  return { ap: ap, t: h12 + ':' + mi };
+}
+function schedTimeText(sc){
+  var a = hmLabel(sc.start), b = hmLabel(sc.end);
+  if (a.ap === b.ap) return a.ap + ' ' + a.t + '–' + b.t;
+  return a.ap + ' ' + a.t + '–' + b.ap + ' ' + b.t;
+}
+function schedDaysText(days){
+  if (!days || !days.length) return '';
+  var names = [];
+  for (var i = 0; i < days.length; i++) names.push(DAYS_NAME[days[i]]);
+  return names.join('·') + '요일';
+}
+/* '월요일 오후 6:00–7:30' 처럼 */
+function schedLine(c){
+  var sc = schedOf(c), d = schedDaysText(sc.days);
+  return (d ? d + ' ' : '') + schedTimeText(sc);
+}
 
 /* ═══════════════ 학생 정보 ═══════════════ */
 function phoneOf(i){ return normPhone(store.get(phoneKey(i))); }
@@ -2087,7 +2251,8 @@ function paintWeekHeader(){
   var yr = a.getFullYear() === b.getFullYear()
     ? a.getFullYear() + '년'
     : a.getFullYear() + '–' + b.getFullYear() + '년';
-  $('weekSub').textContent = yr + ' · ' + clsName() + ' · 월요일 6:00–7:30';
+  $('weekSub').textContent = yr + ' · ' + clsName() + ' · ' + schedLine();
+  if ($('weekSchedBtn')) $('weekSchedBtn').hidden = !isTeacher();
   $('backToday').hidden = weekOffset === 0;
   $('ledgerLabel').textContent = weekOffset === 0 ? '이번 주 도장' : '이 주 도장';
   $('totalMinLabel').textContent = weekOffset === 0 ? '이번 주 전체 연습' : '이 주 전체 연습';
@@ -4161,6 +4326,7 @@ function useClass(c){
   cls = c;
   remember('guitar_class', c);
   rosterSig = '';
+  closeSched();
   buildAllCards();
   paintClassBar();
   paintLandBars();
@@ -4682,6 +4848,83 @@ function resetRegistration(i){
   }, 40);
 }
 
+/* ═══════════════ 선생님: 반 수업 일정 수정 ═══════════════ */
+var schedModal = $('schedModal'), schedDayBox = $('schedDays');
+var schedStartIn = $('schedStart'), schedEndIn = $('schedEnd');
+var schedPreview = $('schedPreview'), schedErr = $('schedErr');
+var schedPick = [], schedIsOpen = false, schedTrigger = null;
+
+function buildSchedChips(){
+  schedDayBox.textContent = '';
+  for (var d = 0; d < 7; d++){
+    var b = el('button', 'dchip');
+    b.type = 'button';
+    b.setAttribute('data-d', String(d));
+    b.setAttribute('aria-pressed', 'false');
+    b.textContent = DAYS_NAME[d];
+    b.addEventListener('click', function(ev){
+      var n = parseInt(ev.currentTarget.getAttribute('data-d'), 10);
+      var at = schedPick.indexOf(n);
+      if (at >= 0) schedPick.splice(at, 1); else schedPick.push(n);
+      schedPick.sort(function(a, b){ return a - b; });
+      paintSchedChips();
+      paintSchedPreview();
+    });
+    schedDayBox.appendChild(b);
+  }
+}
+function paintSchedChips(){
+  var kids = schedDayBox.children;
+  for (var i = 0; i < kids.length; i++){
+    var on = schedPick.indexOf(parseInt(kids[i].getAttribute('data-d'), 10)) >= 0;
+    kids[i].classList.toggle('on', on);
+    kids[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+}
+function paintSchedPreview(){
+  var s = hmOK(schedStartIn.value) || SCHED_DEF_START;
+  var e = hmOK(schedEndIn.value) || SCHED_DEF_END;
+  schedPreview.textContent = (schedPick.length ? schedDaysText(schedPick) + ' ' : '') + schedTimeText({ days: schedPick, start: s, end: e });
+}
+function schedFail(msg){
+  schedErr.textContent = msg;
+  schedErr.hidden = false;
+}
+function openSched(){
+  if (!isTeacher() || schedIsOpen) return;
+  var sc = schedOf(cls);
+  schedPick = sc.days.slice();
+  schedStartIn.value = sc.start;
+  schedEndIn.value = sc.end;
+  $('schedTitle').textContent = clsName() + ' 수업 일정';
+  $('schedSub').textContent = '학생 화면에도 이 일정이 함께 보입니다.';
+  schedErr.hidden = true;
+  paintSchedChips();
+  paintSchedPreview();
+  schedTrigger = $('weekSchedBtn');
+  schedIsOpen = true;
+  schedModal.hidden = false;
+  setTimeout(function(){ try { $('schedClose').focus({ preventScroll: true }); } catch(e){} }, 50);
+}
+function closeSched(){
+  if (!schedIsOpen) return;
+  schedIsOpen = false;
+  schedModal.hidden = true;
+  schedErr.hidden = true;
+  if (schedTrigger && !schedTrigger.hidden){ try { schedTrigger.focus({ preventScroll: true }); } catch(e){} }
+  schedTrigger = null;
+}
+function saveSched(){
+  if (!isTeacher() || !schedIsOpen) return;
+  if (!schedPick.length){ schedFail('수업 요일을 하나 이상 골라 주세요.'); return; }
+  var s = hmOK(schedStartIn.value), e = hmOK(schedEndIn.value);
+  if (!s || !e){ schedFail('시작 시간과 끝 시간을 모두 넣어 주세요.'); return; }
+  store.set(schedKey(cls), JSON.stringify({ days: schedPick.slice(), start: s, end: e }));
+  paintWeekHeader();
+  toast(clsName() + ' 수업 일정을 바꿨어요 · ' + schedLine(), 3800);
+  closeSched();
+}
+
 /* ═══════════════ 반 · 보기 전환 · 시작 ═══════════════ */
 function buildClassBar(){
   ['classBar'].forEach(function(id){
@@ -4798,6 +5041,7 @@ function boot(){
   buildAllCards();
   buildPractice();
   buildEvalGrid();
+  buildSchedChips();
   paintWho();
   paintWeekHeader();
   setView('week');
@@ -4861,6 +5105,20 @@ $('moveClose').addEventListener('click', closeMove);
 moveModal.addEventListener('click', function(ev){ if (ev.target === moveModal) closeMove(); });
 document.addEventListener('keydown', function(ev){
   if (ev.key === 'Escape' && !moveModal.hidden){ ev.preventDefault(); closeMove(); }
+});
+
+/* ── 반 수업 일정 시트 ── */
+$('weekSchedBtn').addEventListener('click', openSched);
+$('schedSave').addEventListener('click', saveSched);
+$('schedCancel').addEventListener('click', closeSched);
+$('schedClose').addEventListener('click', closeSched);
+schedModal.addEventListener('click', function(ev){ if (ev.target === schedModal) closeSched(); });
+['input', 'change'].forEach(function(evName){
+  schedStartIn.addEventListener(evName, function(){ schedErr.hidden = true; paintSchedPreview(); });
+  schedEndIn.addEventListener(evName, function(){ schedErr.hidden = true; paintSchedPreview(); });
+});
+document.addEventListener('keydown', function(ev){
+  if (ev.key === 'Escape' && !schedModal.hidden){ ev.preventDefault(); closeSched(); }
 });
 
 /* ── 입장 화면 ── */

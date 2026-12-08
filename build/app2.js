@@ -383,7 +383,8 @@ function paintWeekHeader(){
   var yr = a.getFullYear() === b.getFullYear()
     ? a.getFullYear() + '년'
     : a.getFullYear() + '–' + b.getFullYear() + '년';
-  $('weekSub').textContent = yr + ' · ' + clsName() + ' · 월요일 6:00–7:30';
+  $('weekSub').textContent = yr + ' · ' + clsName() + ' · ' + schedLine();
+  if ($('weekSchedBtn')) $('weekSchedBtn').hidden = !isTeacher();
   $('backToday').hidden = weekOffset === 0;
   $('ledgerLabel').textContent = weekOffset === 0 ? '이번 주 도장' : '이 주 도장';
   $('totalMinLabel').textContent = weekOffset === 0 ? '이번 주 전체 연습' : '이 주 전체 연습';

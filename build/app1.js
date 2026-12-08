@@ -272,6 +272,68 @@ function evalBadgeKey(i, weekStart){ return clsPrefix() + 'eval:' + i + ':' + we
 function evalNoteKey(i, weekStart){ return clsPrefix() + 'eval:' + i + ':' + weekStart + ':note'; }
 function clsName(){ return cls + '반'; }
 
+/* ═══════════════ 반별 수업 일정 (c:{반}:sched) ═══════════════
+   값: {"days":[0,2],"start":"18:00","end":"19:30"}  (days: 월=0 … 일=6)
+   저장된 값이 없으면 월요일 오후 6:00–7:30 */
+var SCHED_DEF_DAYS = [0];
+var SCHED_DEF_START = '18:00';
+var SCHED_DEF_END = '19:30';
+function schedKey(c){ return 'c:' + (c || cls) + ':sched'; }
+function hmOK(v){
+  var m = /^(\d{1,2}):(\d{2})$/.exec(String(v === null || v === undefined ? '' : v).trim());
+  if (!m) return '';
+  var h = parseInt(m[1], 10), mi = parseInt(m[2], 10);
+  if (isNaN(h) || isNaN(mi) || h > 23 || mi > 59) return '';
+  return pad(h) + ':' + pad(mi);
+}
+function schedOf(c){
+  var days = SCHED_DEF_DAYS.slice(), start = SCHED_DEF_START, end = SCHED_DEF_END;
+  var raw = store.get(schedKey(c));
+  if (raw){
+    var o = null;
+    try { o = JSON.parse(raw); } catch(e){ o = null; }
+    if (o && typeof o === 'object'){
+      if (Object.prototype.toString.call(o.days) === '[object Array]'){
+        var picked = [];
+        for (var i = 0; i < o.days.length; i++){
+          var d = parseInt(o.days[i], 10);
+          if (!isNaN(d) && d >= 0 && d <= 6 && picked.indexOf(d) < 0) picked.push(d);
+        }
+        picked.sort(function(a, b){ return a - b; });
+        if (picked.length) days = picked;
+      }
+      start = hmOK(o.start) || start;
+      end = hmOK(o.end) || end;
+    }
+  }
+  return { days: days, start: start, end: end };
+}
+function hmLabel(hm){
+  var p = String(hm || '').split(':');
+  var h = parseInt(p[0], 10), mi = p.length > 1 ? p[1] : '00';
+  if (isNaN(h)) return { ap: '오후', t: '6:00' };
+  var ap = h < 12 ? '오전' : '오후';
+  var h12 = h % 12;
+  if (h12 === 0) h12 = 12;
+  return { ap: ap, t: h12 + ':' + mi };
+}
+function schedTimeText(sc){
+  var a = hmLabel(sc.start), b = hmLabel(sc.end);
+  if (a.ap === b.ap) return a.ap + ' ' + a.t + '–' + b.t;
+  return a.ap + ' ' + a.t + '–' + b.ap + ' ' + b.t;
+}
+function schedDaysText(days){
+  if (!days || !days.length) return '';
+  var names = [];
+  for (var i = 0; i < days.length; i++) names.push(DAYS_NAME[days[i]]);
+  return names.join('·') + '요일';
+}
+/* '월요일 오후 6:00–7:30' 처럼 */
+function schedLine(c){
+  var sc = schedOf(c), d = schedDaysText(sc.days);
+  return (d ? d + ' ' : '') + schedTimeText(sc);
+}
+
 /* ═══════════════ 학생 정보 ═══════════════ */
 function phoneOf(i){ return normPhone(store.get(phoneKey(i))); }
 function isReg(i){ return !!phoneOf(i); }

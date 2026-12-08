@@ -103,7 +103,10 @@
         <div class="wk-mid">
           <span class="wk-badge" id="weekBadge">이번 주</span>
           <div class="wk-range" id="weekRange">12월 7일 ~ 12월 13일</div>
-          <div class="wk-sub" id="weekSub">2026년 · A반 · 월요일 6:00–7:30</div>
+          <div class="wk-sub-row">
+            <div class="wk-sub" id="weekSub">2026년 · A반 · 월요일 오후 6:00–7:30</div>
+            <button type="button" class="wk-sched" id="weekSchedBtn" hidden aria-label="이 반 수업 일정 수정"><span aria-hidden="true">✎</span> 일정 수정</button>
+          </div>
         </div>
         <button type="button" class="wk-btn" id="nextWeek" aria-label="다음 주 보기">›</button>
       </div>
@@ -146,7 +149,12 @@
       </div>
     </section>
 
-    <p class="foot">녹음은 학생마다 최근 1개만 보관됩니다(45초까지 녹음 가능).<br>요일 도장은 누르면 바로 저장됩니다.<br>오늘 연습은 3번 도장으로 체크하고, 3번을 채우면 오늘 요일 도장도 찍힙니다.<br>선생님 평가 도장은 선생님 모드에서 찍습니다(보고 있는 주에만).</p>
+    <ul class="foot foot-list">
+      <li>녹음은 1인 1개(최대 45초)만 보관됩니다.</li>
+      <li>요일 도장은 누르면 바로 저장됩니다.</li>
+      <li>하루 3번 도장을 채우면 오늘 요일 도장이 찍힙니다.</li>
+      <li>선생님 평가 도장은 선생님 화면에서 찍습니다.</li>
+    </ul>
   </main>
 
   <main id="viewMonth" hidden>
@@ -161,7 +169,12 @@
     </div>
     <p class="month-sum" id="monthSum"></p>
     <div class="grapes" id="grapeGrid"></div>
-    <p class="foot">포도알은 그 달의 날짜 수만큼 달립니다. 진한 보라색은 요일 도장을 찍은 날, 연한 보라는 연습만 한 날, 빈 윤곽은 쉰 날이에요.</p>
+    <ul class="foot foot-list">
+      <li>포도알은 그 달의 날짜 수만큼 달립니다.</li>
+      <li>진한 보라: 요일 도장을 찍은 날</li>
+      <li>연한 보라: 연습만 한 날</li>
+      <li>빈 윤곽: 쉰 날</li>
+    </ul>
   </main>
 </div>
 
@@ -209,6 +222,40 @@
     <div class="ebtns">
       <button type="button" class="ebtn" id="moveCancel">닫기</button>
       <button type="button" class="ebtn primary" id="moveOk" disabled>옮기기</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="schedModal" hidden role="dialog" aria-modal="true" aria-labelledby="schedTitle">
+  <div class="esheet">
+    <div class="grab" aria-hidden="true"></div>
+    <div class="ehead">
+      <div style="min-width:0">
+        <p class="eeyebrow">수업 일정</p>
+        <h2 id="schedTitle">수업 일정</h2>
+        <p class="esub" id="schedSub">학생 화면에도 이 일정이 함께 보입니다.</p>
+      </div>
+      <button type="button" class="ex" id="schedClose" aria-label="닫기">✕</button>
+    </div>
+    <div class="elabel-row">
+      <p class="elabel">수업 요일</p>
+      <span class="eopt" id="schedDayHint">여러 개 골라도 됩니다</span>
+    </div>
+    <div class="dchips" id="schedDays" role="group" aria-label="수업 요일"></div>
+    <div class="elabel-row">
+      <p class="elabel">수업 시간</p>
+      <span class="eopt">오전·오후는 시계에서 고르세요</span>
+    </div>
+    <div class="timerow">
+      <input id="schedStart" class="tin" type="time" step="600" value="18:00" aria-label="수업 시작 시간">
+      <span class="tsep" aria-hidden="true">–</span>
+      <input id="schedEnd" class="tin" type="time" step="600" value="19:30" aria-label="수업 끝 시간">
+    </div>
+    <p class="sched-prev" id="schedPrevBox">학생 화면에는 <b id="schedPreview">월요일 오후 6:00–7:30</b> 처럼 보입니다.</p>
+    <p class="l-err" id="schedErr" hidden></p>
+    <div class="ebtns">
+      <button type="button" class="ebtn" id="schedCancel">닫기</button>
+      <button type="button" class="ebtn primary" id="schedSave">저장</button>
     </div>
   </div>
 </div>

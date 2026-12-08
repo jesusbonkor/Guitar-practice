@@ -38,6 +38,7 @@ grant select, insert, update, delete on public.kv_store to anon, authenticated;
 | `c:A:eval:{i}:{월요일}:badge|note` | 선생님 평가 도장 / 한마디 (주마다) |
 | `c:A:audio:{i}` / `ameta:{i}` | 녹음 본문(data URL) / 녹음 정보(시각·크기) |
 | `c:A:demo:url` / `:title` | 반별 외부 시범 링크 |
+| `c:A:sched` | 반 수업 일정 JSON `{"days":[0,2],"start":"18:00","end":"19:30"}` (days: 월=0 … 일=6, 없으면 `월요일 18:00–19:30`) |
 | `c:A:demo:videoUrl` / `:videoTitle` | 선생님이 직접 올린 시범 영상 공개 주소 / 제목 (없으면 기본 `demo.m4a`) |
 | `teacher:pin` | (선택) 선생님 비밀번호. 없으면 기본 `2561` |
 
@@ -62,6 +63,8 @@ create policy "demo_videos_delete" on storage.objects for delete to anon using (
   3) `👨‍🏫 선생님 로그인` — 비밀번호 `2561`
 - 이미 들어온 기기는 다음 방문에 바로 수첩으로 들어갑니다(자동 입장). `이름 바꾸기`/`역할 바꾸기`를 누르면 입장 화면으로 돌아갑니다.
 - 선생님: 반별 `🎬 영상 올리기`로 시범 영상을 직접 올리고, `외부 링크`(유튜브 등)도 걸어 둘 수 있습니다.
+- **반별 수업 일정**: 주간 수첩 날짜 줄 아래 `2026년 · A반 · 월요일 오후 6:00–7:30` 처럼 반 일정이 보입니다(반마다 따로, 없으면 월요일 오후 6:00–7:30).
+  선생님 모드에서만 그 옆에 `✎ 일정 수정` 단추가 나오고, 요일 칩(월~일, 여러 개 가능) + 시작·끝 시간을 고른 뒤 `저장`하면 `c:{반}:sched` 에 저장되어 학생 화면에도(최대 15초 안에) 함께 바뀝니다.
 
 ## 배포
     ./deploy.sh          # jesusbonkor/Guitar-practice main 브랜치로 push
