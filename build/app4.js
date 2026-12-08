@@ -924,6 +924,7 @@ function buildEntryPinRows(){
     inp.setAttribute('aria-label', c + '반 입장 번호 4자리');
     inp.addEventListener('input', function(){
       inp.value = String(inp.value || '').replace(/[^0-9]/g, '').slice(0, 4);
+      inp.dataset.touched = '1';        /* 선생님이 손댄 칸은 저장값으로 덮지 않는다 */
       entrySetErr.hidden = true;
     });
     inp.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); saveEntrySet(); } });
@@ -934,7 +935,13 @@ function buildEntryPinRows(){
 }
 
 function paintEntryPinRows(){
-  CLASSES.forEach(function(c){ if (entrySetIn[c]) entrySetIn[c].value = entryPinOf(c); });
+  CLASSES.forEach(function(c){
+    var inp = entrySetIn[c];
+    if (!inp) return;
+    var pin = entryPinOf(c);
+    if (inp.value === pin || inp.dataset.touched === '1') return;
+    inp.value = pin;
+  });
 }
 
 function openEntrySet(){
