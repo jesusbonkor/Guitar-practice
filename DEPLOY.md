@@ -46,6 +46,24 @@
   - 배포 확인: Pages `status: built` → `/`·`/index.html`·`/manifest.json`(application/json)·`/icon-192.png`·`/icon-512.png`·`/apple-touch-icon.png` 모두 HTTP 200, md5 로컬=배포 일치. 배포판에서 `link[rel=manifest]`·`apple-touch-icon`·`icon`·`apple-mobile-web-app-*`·`theme-color` 실제 DOM 확인.
   - 데이터는 건드리지 않음(`C반 0번` 그대로).
 
+- 7차 배포: 2026-12-08 10:xx KST · `1bc8b13` "반별 수업 일정(A·B·C) 표시·저장·선생님 수정 시트 · 사용 방법/포도알 안내를 한 줄씩 점 목록으로 정리"
+  - index.html 210,011 B, md5 `7c4e5b3bcea1b5f7b295c4134ddc2e69` (로컬 = 배포판, `curl` 일치 · Pages `status: built` = `1bc8b13`)
+  - **반별 수업 일정**: 헤더 날짜 줄 아래 `2026년 · A반 · 월요일 오후 6:00–7:30` — 반마다 다른 일정, 저장 키 `c:{A|B|C}:sched` = `{"days":[0,2],"start":"18:00","end":"19:30"}`(월=0…일=6). 값이 없으면 `월요일 18:00–19:30` 기본값.
+    - `fullLoad`(키 접두어 `c:{반}:`)·15초 폴에 그대로 포함되어 선생님이 바꾸면 학생 화면에도 최대 15초 안에 반영(별도 코드 없이 기존 동기화 경로 재사용).
+    - **선생님 모드에서만** 일정 옆에 점선 알약 `✎ 일정 수정` 단추 → 바텀시트(`evalModal`/`moveModal` 과 같은 `.esheet`): 요일 칩 7개(월~일, 여러 개 선택, 46px) + `<input type=time>` 시작/끝(10분 단위) + `학생 화면에는 …처럼 보입니다` 미리보기 → `[닫기] [저장]`. 요일 0개면 `수업 요일을 하나 이상 골라 주세요.` 로 저장 막음.
+    - 저장하면 `#weekSub` 즉시 갱신 + 토스트(`A반 수업 일정을 바꿨어요 · 월·수요일 오후 6:00–8:30`), 학생 화면에는 단추 자체가 없음(`hidden` + CSS `[hidden]`).
+  - **하단 안내 정리**: 주간/월말 `.foot` 을 `<ul class="foot foot-list">` 점 목록으로 — 14px 손글씨 → **12px, line-height 1.6, word-break:keep-all, 왼쪽 정렬**, 항목마다 한 줄.
+    - 주간: `• 녹음은 1인 1개(최대 45초)만 보관됩니다.` / `• 요일 도장은 누르면 바로 저장됩니다.` / `• 하루 3번 도장을 채우면 오늘 요일 도장이 찍힙니다.` / `• 선생님 평가 도장은 선생님 화면에서 찍습니다.`
+    - 월말: `• 포도알은 그 달의 날짜 수만큼 달립니다.` / `• 진한 보라: 요일 도장을 찍은 날` / `• 연한 보라: 연습만 한 날` / `• 빈 윤곽: 쉰 날` (기존엔 `요.` 한 글자만 다음 줄로 떨어졌음)
+    - 입장 화면 `.lnote`·`.shared-note` 에 `word-break:keep-all` + `text-wrap:balance`.
+  - headless 390×844 실측: **`test-sched.py` 67/67** (목 Supabase — 운영 DB 무변경): 기본값 표시·학생에겐 단추 없음·시트 기본값/요일 칩 7개/시간 입력·요일 0개 저장 차단·저장 후 즉시 반영·`c:A:sched` 값 `{"days":[0,2],"start":"18:00","end":"20:30"}`·학생 화면 15초 폴 동기화·새로 열어도 유지·B반 따로(화요일 오전 10:00–11:30) 저장·C반 기록 그대로·360px·다크 모드·가로 스크롤 없음.
+  - 기존 스위트 재검수(로컬 판, 운영 DB는 시험이 스스로 정리): `test-files.py` 104/104 · `test-transfer.py` 68/68 · `test-files-extra.py` 8/8 · `test-move-isolation.py` 11/11.
+    - `test-transfer.py` 의 `🎬 B반 영상 올리기` 기대값은 5차 배포에서 단추 이름이 `🎬 영상 올리기` 로 바뀌며 남은 낡은 검사라 `🎬 영상 올리기` 로 고침(그 밖의 실패는 없음).
+    - `test-sequential.py` 는 `/workspace/mini-apps/guitar-practice`(옛 단일 파일 판, 06:08)를 보는 낡은 검사라 이번에 돌리지 않음.
+  - 배포판 읽기 전용 스모크 13/13: 로드·선생님 입장·A/B/C반 기본 일정·시트 기본값·닫기·JS 오류 없음·`kv_store` **쓰기 요청 0건**.
+  - 검수 뒤 운영 `kv_store` 4키(`c:C:stu:0:name`=김ㅇㅇ, `:phone`, `c:C:cnt:0:2026-12-08`, `c:C:cntTime:0:2026-12-08`) 변화 없음 — 일정 키는 만들지 않았고(미설정 = 기본값 표시) 목사님이 필요할 때 화면에서 저장하시면 된다.
+  - 스크린샷: `/workspace/browser/sched-01-landing.png`, `sched-02-week-foot-student.png`(정리 후 주간 안내), `sched-04-month-foot.png`, `sched-06-sheet-default.png`, `sched-08-sheet-changed.png`, `sched-07-sheet-error.png`, `sched-09-teacher-saved.png`, `sched-10-student-synced.png`, `sched-11-teacher-B.png`, `sched-12-student-B.png`, `sched-13-360-foot.png`, `sched-14-sheet-dark.png`, `sched-20-desktop-week.png`, `sched-31-live-teacher.png`(배포판), `sched-32-live-sheet.png`(배포판)
+
 ## 올린 파일 (mini-apps/guitar-practice/ 원본 그대로, md5 일치)
 | 파일 | 크기 |
 |---|---|
