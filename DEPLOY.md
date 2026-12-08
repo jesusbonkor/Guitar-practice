@@ -118,8 +118,8 @@
   - 배포판 **읽기 전용 스모크 12/12**(`smoke-live-readonly.py`, GET 외 POST/PATCH/DELETE 는 라우팅에서 전부 차단): 입장·선생님 주간 정상, 실제 A반 3명 카드에 과제 줄 없음(변장수 님의 옛 기본값도 숨김), JS 오류 0, 쓰기 요청 0건.
   - ⚠️ 데이터 메모: 이번 작업 중(8차 배포 뒤) `test-files.py`/`test-files-extra.py` 를 **운영 주소로 잘못 실행**해 두 스크립트의 정리 단계가 `c:{A,B,C}:demo:{files,videoUrl,videoTitle,url,title}` 키와 `demo-videos` 버킷의 `{반}/files/*`·루트 미디어 파일을 지웠다(학생 학습 기록 `stu/tick/cnt/eval` 은 시험이 읽기만 함). 실패한 실행이 남긴 시험 산출물(`c:A:demo:files`+`A/files/*test-file*`)은 즉시 삭제해 현재 `c:*:demo:*` 0건·버킷 빈 상태. **선생님이 올려 두었던 시범 영상·자료·외부 링크가 있었다면 다시 올려야 한다.** 같은 사고를 막으려 `test-files.py`·`test-files-extra.py`·`test-live.py`·`test-transfer.py`·`test-move-isolation.py` 에 `ALLOW_LIVE=1` 없이는 운영 주소로 실행되지 않는 가드를 넣었다.
 
-- 10차 배포: 2026-12-08 15:2x KST · `3ea5f16` "세로 화면: 반 칩 2줄(반 이름/인원), 시범 연주 도구 2개로 통합(영상 폼에 링크·자료 폼에 자료 링크), 학생 「💬 질문하기」·선생님 「✎ 답변하기」, 320px·큰 글꼴 잘림 전수 교정"
-  - index.html **243,100 B**, md5 `e87463035acee1143d83e1286f4b096c` (로컬 = 배포판, `curl` 일치 · Pages `status: built` · HTTP 200)
+- 10차 배포: 2026-12-08 15:2x KST · `3ea5f16`+`질문·답변 쓰는 중 재렌더 금지` "세로 화면: 반 칩 2줄(반 이름/인원), 시범 연주 도구 2개로 통합(영상 폼에 링크·자료 폼에 자료 링크), 학생 「💬 질문하기」·선생님 「✎ 답변하기」, 320px·큰 글꼴 잘림 전수 교정"
+  - index.html **243,277 B**, md5 `9a2ecfdba2a553502b27a837871e364f` (로컬 = 배포판, `curl` 일치 · Pages `status: built` · HTTP 200)
   - **반 칩 2줄**: 입장(등록·수첩 열기)·상단 반 전환 칩 모두 `<span class="cl-name">A반</span><span class="cl-num">4명</span>` 세로 2줄. 인원은 아직 못 읽었으면 빈 줄(자리만 비움), 0명은 흐린 `0명`. 지금 연 반은 화면 명단(`isReg`)에서 세어 등록·퇴학이 바로 반영(`paintAll` → `paintClassBar` → `setChipCount`).
   - **시범 연주 도구 2개로 통합**: `.demo-tools` 에서 바깥 `외부 링크` 단추를 없애고 `🎬 영상 올리기`·`📎 PDF/사진 올리기` 만, 2열 그리드로 머리줄 아래 한 줄에.
     - 「🎬 영상 올리기」 폼 = ①영상 파일 올리기(파일·제목·올리기·올린 영상 지우기) ②영상 링크 붙여넣기(유튜브·구글 드라이브 주소 + 제목 + `링크 저장`/`링크 지우기`). 기존 `c:{반}:demo:url`·`demo:title` 을 그대로 읽어 채우고 고치고 지운다(호환).

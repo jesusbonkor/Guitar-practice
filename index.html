@@ -2401,6 +2401,8 @@ function paintQA(i, force){
   var edQ = !!qaEditQ[i], edA = !!qaEditA[i];
   var sig = [q, a, mine, teach, edQ, edA, qaArmed[i] || ''].join('\u0001');
   if (!force && c.qaSig === sig) return;
+  /* 쓰는 중이면 다시 그리지 않는다(동기화가 겹쳐도 쓴 글이 날아가지 않게) */
+  if (!force && (edQ || edA) && c.qa.querySelector('.qa-in')) return;
   c.qaSig = sig;
 
   var box = c.qa;
