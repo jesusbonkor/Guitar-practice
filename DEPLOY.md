@@ -163,12 +163,22 @@
 - 13차 배포: 2026-12-11 20:5x KST · `d0804c3` "반 10개(A~J)까지 늘리기·반 이름 짓기·입장 번호 창에서 반 고르기"
   - index.html **270,940 B**, md5 `934e12ed11c39469a6475e28e69a5358` (로컬 = 배포판, `curl` 일치 · HTTP 200 · Pages `built`)
   - **입장 번호 창의 반 고르기**: `#entryModal` 위에 `#entryClassBar`(지금 쓰는 반 단추)를 두고, 단추를 누르면 제목·`data-cls`가 그 반으로 바뀐다. 번호를 넣으면 `then(반)` 으로 **실제 들어간 반**을 넘겨 `cls`를 그 반으로 맞춘다(등록·이름 목록이 그 반으로 열림). 이미 그 반을 열어 둔 기기(`entryUnlocked`)면 번호를 다시 묻지 않고 지나가고, 창을 닫으면 반은 그대로다.
-  - **반 10개(A~J)**: `classes:list`(JSON, 없으면 `["A","B","C"]`) · `c:{반}:name`(없으면 `{반}반`). `CLASS_IDS` A~J, 입장 번호 기본값은 `entryDefPin`(A 1111 … I 9999 · J 0000). `loadEntryPins`·`loadClassCounts` 정규식을 `[A-J]` 로 넓혔다.
+  - **반 10개(A~J)**: `classes:list`(JSON, 없으면 `["A","B","C"]`) · `c:{반}:name`(없으면 `{반}반`). `CLASS_IDS` A~J, 입장 번호 기본값은 `entryDefPin` (앱 코드에 정한 기본값 — 숫자는 여기 적지 않고 선생님 모드 `🔑 입장 번호`에서 확인). `loadEntryPins`·`loadClassCounts` 정규식을 `[A-J]` 로 넓혔다.
   - **선생님 🏷 반 관리**: `＋ 반 추가 (D반)` 로 D~J까지(최대 10), 이름 바로 적기(12자), 이름 고치기, `지우기`는 `fetchPhones` 로 학생 수를 확인해 **빈 반만** 표시(학생이 있으면 몇 명인지 안내), 마지막 한 반은 못 지운다. 지운 반의 `c:{반}:*` 값은 지우지 않아 되살릴 수 있다. 저장은 바뀐 이름만 `store.set`, 목록이 바뀌면 `classes:list` 1건.
   - **반 이름이 화면 전체에**: 반 칩(`makeClsChip`)·입장 번호 창·`weekSub`·시범 연주 제목·반 옮기기 목록·`🔑 입장 번호` 줄·등록/열기 안내문·토스트까지 `className()`.
   - **CSS**: `.classbar` 줄바꿈(`flex-wrap`), `.cls-chip` `flex:1 1 calc(25% - 5px)`, `.cl-name` 13.5px·`overflow-wrap:anywhere`, `.pinrow` 이름칸 `minmax(56px,38%)`, `.cname-row` 는 430px 이하에서 이름칸이 아랫줄 전체.
   - **boot**: `loadClasses()` 를 먼저 읽고 그리되, 입장 화면은 즉시 띄운다. boot 끝의 `showLanding('home')` 은 이미 반을 고르는 중이면 화면을 되돌리지 않는다(빠른 클릭 경쟁 제거).
-  - headless 실측(모두 **목 Supabase**, 운영 DB 무변경): **`test-classes.py` 신설 165/165**(창에서 반 고르기·틀린 번호 거부·이미 연 반 자동 통과·등록/열기·반 3→10·이름 짓기·`classes:list`·새 반 4444 입장·학생 등록·전학·지우기 보호·재접속 유지·320/360 × 큰 글꼴). 기존: `test-entry-pin.py` 124/124, `test-narrow.py` 1216/1216, `test-ko-wrap.py` 335/335, `test-vertical-names.py` 127/127, `test-sched.py` 72/72.
+  - headless 실측(모두 **목 Supabase**, 운영 DB 무변경): **`test-classes.py` 신설 165/165**(창에서 반 고르기·틀린 번호 거부·이미 연 반 자동 통과·등록/열기·반 3→10·이름 짓기·`classes:list`·새 반의 기본 번호로 입장·학생 등록·전학·지우기 보호·재접속 유지·320/360 × 큰 글꼴). 기존: `test-entry-pin.py` 124/124, `test-narrow.py` 1216/1216, `test-ko-wrap.py` 335/335, `test-vertical-names.py` 127/127, `test-sched.py` 72/72.
   - 배포판 **읽기 전용 스모크 21/21** + **`shots-live-classes.py` 신설 39/39**(390·360·320: 창의 반 단추 3개·제목 전환·반 관리 3줄·`＋ 반 추가 (D반)`·JS 오류 0·**kv_store 쓰기 0건**).
   - 스크린샷: `build/shots-classes/guitar-entry-class-390.png`·`-360.png`(창의 반 고르기), `guitar-classmgr-390.png`·`-360.png`·`-320.png`(반 관리), `classbar-360.png`·`entry-class-360.png`·`classmgr-360.png`·`move-360.png`(목 10반), `build/shots-ko/live-*`.
   - **안전장치**: `LOCAL=1` 이어도 화면만 로컬일 뿐 데이터는 운영 DB로 가는 시험(`test-transfer.py`·`test-move-isolation.py`·`test-files.py`·`test-files-extra.py`)에 `ALLOW_LIVE=1` 없이는 실행을 거부하는 가드를 넣었다.
+
+- 14차 배포: 2026-12-11 23:5x KST · "시범 연주 구도 정리: 올리기 단추를 알약 칩으로, 카드 높이 절반"
+  - 계기: 목사님이 실기기 스크린샷(`attachments/2026-12-11/1000026921-…jpg`)을 보내시며 "구도 상 무슨 문제가 있을까?"
+  - **원인 실측**: 그 기기(삼성 브라우저)는 글자만 큰 것이 아니라 **레이아웃 폭이 약 205~215 CSS px** 로 좁아진 상태였다(화면 945px 실측 ÷ 아이콘 36px+테두리 42px = 4.45배 → 뷰포트 ≈ 212px). 1.45배 글자만 흉내 낸 360px 로는 재현되지 않았고, 210px 폭에서 그대로 재현됐다(카드 156×89px, 제목 3줄).
+  - **`🎬 영상 올리기` / `📎 PDF/사진 올리기`**: 밑줄 링크 → **밑줄 없는 알약 칩**(`border-radius:999px`·`background:var(--field)`·10px·`white-space:nowrap`·높이 27px). 340px 이하에서는 두 칩을 한 줄에 넣으면 이름이 잘리므로 **한 칸씩 쌓는다**(`grid-template-columns:minmax(0,1fr)`). 단추 이름은 `extLabel()` 로 그리고 `aria-label` 에 긴 이름을 넣었다.
+  - **`이번 주 시범 연주` 카드**: 여닫힘과 상관없이 제목을 `이번 주 시범 연주` 한 줄로 고정(옛 `…보기` 는 11자라 좁은 화면에서 두 줄), `「올린 영상」` 배지는 제목 줄에서 **부제 줄 맨 앞으로** 옮겨 제목이 늘 한 줄로 서게 했다. 아이콘 36→32px(360 이하 29px, 300 이하 26px), 여백 7/10→6/9px, 글자 14/11→13/10.5px(360 이하 12/10, 300 이하 11/9.5). **실측 카드 높이: 89px → 40px(210px 폭), 94px → 44px(360px·글자 1.45배).**
+  - **한 화면에 들어옴**: 210×460 에서 올리기 칩 → 카드 → 영상 → `제목 수정`·`영상 삭제` 가 스크롤 없이 다 보인다(펼침 상태 기준 단추 아래 끝 350px < 460px).
+  - index.html **273,340 B**, md5 `d08cb792aee155a53311492666d156ed`
+  - headless 실측(모두 **목 Supabase**, 운영 DB 무변경): **`shots-demo-fit.py` 신설 72/72** — 210×460·280×620·320×640·360×740·390×844 × 글자 1.0·1.45배에서 ① 칩 이름 한 줄·밑줄 없음 ② 카드 높이 ≤64px ③ 제목·부제 1~2줄 ④ 가로 넘침·문서 넘침 0 ⑤ 펼침에서 `제목`/`영상` 단추가 화면 안 ⑥ JS 오류 0. 기존 검수 유지: `test-narrow.py` 1216/1216, `test-ko-wrap.py` 335/335, `test-vertical-names.py` 127/127, `test-classes.py` 165/165, `test-sched.py` 72/72, `test-entry-pin.py` 124/124.
+  - 스크린샷: `build/shots-demo/` — `fit-210x460x1.0-open.png`(목사님 기기 조건 재현), `fit-360x740x1.45-open.png`(세로·큰 글자), `live-*.png`(배포판), `dark-210x460.png`(다크 모드).

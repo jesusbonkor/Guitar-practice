@@ -479,6 +479,11 @@ var DEMO_MAX_FILES = 10;        /* 반별 자료(PDF·사진)는 10개까지 */
 function demoGet(k){ var v = store.get(clsPrefix() + k); return v === null ? '' : String(v).trim(); }
 function isHttp(u){ return /^https?:\/\//i.test(u); }
 
+/* 도구 단추 이름: 여닫는 동안에는 「닫기」 */
+function extLabel(btn, open, full){
+  btn.textContent = open ? '닫기' : full;
+}
+
 function paintDemo(isTap){
   if (!demoBody) return;
   if (demoVid){
@@ -516,10 +521,18 @@ function paintDemo(isTap){
   var ic = el('span', 'dp-ico', '▶');
   ic.setAttribute('aria-hidden', 'true');
   var tx = el('span', 'dp-tx');
-  var main = el('span', 'dp-main', videoOpen ? '이번 주 시범 연주' : '이번 주 시범 연주 보기');
-  if (hasOwn) main.appendChild(el('span', 'demo-badge', '올린 영상'));
+  /* 제목은 한 줄로 —「보기」를 붙이면 큰 글자·좁은 화면에서 두부 줄로 꺾인다 */
+  var main = el('span', 'dp-main', '이번 주 시범 연주');
   tx.appendChild(main);
-  tx.appendChild(el('span', 'dp-sub', metaText));
+  var sub = el('span', 'dp-sub');
+  if (hasOwn){
+    /* 「올린 영상」 배지는 제목 줄이 아니라 부제 줄 맨 앞에 — 제목이 한 줄로 서게 */
+    sub.appendChild(el('span', 'demo-badge', '올린 영상'));
+    sub.appendChild(document.createTextNode(metaText));
+  } else {
+    sub.textContent = metaText;
+  }
+  tx.appendChild(sub);
   var chev = el('span', 'dp-chev', '▾');
   chev.setAttribute('aria-hidden', 'true');
   card.appendChild(ic); card.appendChild(tx); card.appendChild(chev);
@@ -610,13 +623,15 @@ function paintDemo(isTap){
     demoBody.appendChild(a);
   }
   if (demoVidBtn){
-    demoVidBtn.textContent = videoFormOpen ? '닫기' : '🎬 영상 올리기';
+    extLabel(demoVidBtn, videoFormOpen, '🎬 영상 올리기');
     demoVidBtn.setAttribute('aria-expanded', videoFormOpen ? 'true' : 'false');
+    demoVidBtn.setAttribute('aria-label', videoFormOpen ? '영상 올리기 닫기' : '이번 주 시범 연주 영상 올리기');
     demoVidBtn.hidden = !isTeacher();
   }
   if (demoFileBtn){
-    demoFileBtn.textContent = filesFormOpen ? '닫기' : '📎 PDF/사진 올리기';
+    extLabel(demoFileBtn, filesFormOpen, '📎 PDF/사진 올리기');
     demoFileBtn.setAttribute('aria-expanded', filesFormOpen ? 'true' : 'false');
+    demoFileBtn.setAttribute('aria-label', filesFormOpen ? 'PDF·사진 올리기 닫기' : '이번 주 시범 연주 PDF·사진 올리기');
     demoFileBtn.hidden = !isTeacher();
   }
   if (filesFormOpen) renderFilesForm(fileList);
