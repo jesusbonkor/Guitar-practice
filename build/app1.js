@@ -6,7 +6,26 @@ var SUPA_URL = 'https://iprekzbmihikvpabeems.supabase.co';
 var SUPA_KEY = 'sb_publishable_iux0uH1posnEOJhbFl8UbQ_lMARmWXB';
 var TABLE = SUPA_URL + '/rest/v1/kv_store';
 
-var CLASSES = ['A', 'B', 'C'];
+var NS = '';                      /* 저장소 키 이름 공간 — 백승국 님 사본은 'baek:' */
+var CLASS_IDS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'];   /* 반은 최대 10개 */
+var CLASSES = ['A', 'B', 'C'];    /* 지금 쓰는 반 — kv_store classes:list (없으면 A·B·C) */
+var classNames = {};              /* 반 표시 이름 — kv_store c:{반}:name (없으면 '{반}반') */
+/* 화면에 보이는 반 이름 — 선생님이 지은 이름이 있으면 그것 */
+function className(id){
+  var n = classNames[id];
+  n = (n == null ? '' : String(n)).trim();
+  return n || (id + '반');
+}
+function classesListKey(){ return NS + 'classes:list'; }
+function classNameKey(id){ return NS + 'c:' + id + ':name'; }
+/* 반 입장 번호 기본값: A 1111 · B 2222 … I 9999 · J 0000 */
+function entryDefPin(id){
+  var i = CLASS_IDS.indexOf(id);
+  if (i < 0) return '1111';
+  if (i >= 9) return '0000';
+  var d = String(i + 1);
+  return d + d + d + d;
+}
 var PER = 20;
 var DAYS_NAME = ['월','화','수','목','금','토','일'];
 var LEGACY_HW = '하루 20분 · 코드 전환 50번';   /* 예전 기본값으로 저장된 값은 빈 과제로 본다(DB는 건드리지 않음) */
@@ -315,7 +334,7 @@ function audioKey(i){ return clsPrefix() + 'audio:' + i; }
 function ametaKey(i){ return clsPrefix() + 'ameta:' + i; }
 function evalBadgeKey(i, weekStart){ return clsPrefix() + 'eval:' + i + ':' + weekStart + ':badge'; }
 function evalNoteKey(i, weekStart){ return clsPrefix() + 'eval:' + i + ':' + weekStart + ':note'; }
-function clsName(){ return cls + '반'; }
+function clsName(){ return className(cls); }
 
 /* ═══════════════ 반별 수업 일정 (c:{반}:sched) ═══════════════
    값: {"days":[0,2],"start":"18:00","end":"19:30"}  (days: 월=0 … 일=6)
@@ -381,10 +400,9 @@ function schedLine(c){
 
 /* ═══════════════ 반별 입장 번호 (c:{반}:entry:pin) ═══════════════
    학생이 반을 열 때 넣는 4자리 번호. 반마다 따로 있고 선생님 모드에서 바꾼다.
-   저장된 값이 없으면 A반 1111 · B반 2222 · C반 3333.
+   저장된 값이 없으면 A반 1111 · B반 2222 · C반 3333 (D 4444 … I 9999 · J 0000).
    이 기기가 어느 반 번호를 넣었는지는 localStorage 에 그 번호 그대로 기억해 두어,
    선생님이 번호를 바꾸면 지난 번호와 달라져 새 번호를 다시 묻게 된다. */
-var ENTRY_DEF = { A: '1111', B: '2222', C: '3333' };
 var entryPins = {};        /* DB에서 읽은 반별 번호 (없는 반은 기본값을 쓴다) */
 var entryPinsOk = false;   /* DB 읽기에 성공했는지 — 못 읽으면 잠그지 않는다 */
 
@@ -393,14 +411,14 @@ function entryAuthKey(c){ return 'guitar_entry_' + c; }
 function entryPinOf(c){
   var v = entryPins[c];
   v = (v === undefined || v === null) ? '' : String(v).trim();
-  return /^[0-9]{4}$/.test(v) ? v : (ENTRY_DEF[c] || '');
+  return /^[0-9]{4}$/.test(v) ? v : entryDefPin(c);
 }
 function entrySavedOf(c){ return recall(entryAuthKey(c)); }
 function entryUnlocked(c){ var v = entrySavedOf(c); return !!v && v === entryPinOf(c); }
 
 /* 세 반의 번호를 한 번에 읽는다(작은 읽기 1번) */
 function loadEntryPins(){
-  var rx = /^c:([ABC]):entry:pin$/;
+  var rx = /^c:([A-J]):entry:pin$/;
   return fetch(TABLE + '?select=key,value&key=like.' + encodeURIComponent('c:*:entry:pin'),
                { headers: hdr(), cache:'no-store' })
     .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
@@ -417,12 +435,62 @@ function loadEntryPins(){
     .catch(function(){ entryPinsOk = false; return entryPins; });
 }
 
-/* 반 하나를 열기 전 관문 — 이 기기가 그 반의 지금 번호를 넣었으면 그대로 통과 */
+/* ═══════════════ 반 목록 (classes:list · c:{반}:name) ═══════════════
+   반은 A~J 열 개까지 쓸 수 있고, 지금 쓰는 반은 kv_store classes:list 에 적는다.
+   값이 없으면 예전 그대로 A·B·C 세 반으로 연다. 화면에 보이는 이름은
+   c:{반}:name 에서 읽고, 없으면 '{반}반' 이다. */
+var classesOk = false;
+function parseClassesList(v){
+  var out = [], parts = [], raw = String(v == null ? '' : v).trim();
+  if (!raw) return out;
+  try {
+    var j = JSON.parse(raw);
+    if (Object.prototype.toString.call(j) === '[object Array]') parts = j;
+  } catch(e){ parts = null; }
+  if (!parts) parts = raw.split(/[,\s]+/);
+  for (var i = 0; i < parts.length && i < 100; i++){
+    var id = String(parts[i] == null ? '' : parts[i]).trim().toUpperCase();
+    if (CLASS_IDS.indexOf(id) >= 0 && out.indexOf(id) < 0 && out.length < CLASS_IDS.length) out.push(id);
+  }
+  return out;
+}
+function applyClasses(ids, names){
+  CLASSES = (ids && ids.length) ? ids.slice(0) : ['A', 'B', 'C'];
+  classNames = names || {};
+  if (CLASSES.indexOf(cls) < 0) cls = CLASSES[0];
+}
+/* 반 목록과 반 이름을 한 번에 읽는다(작은 읽기 2번). 못 읽으면 A·B·C 기본값 그대로. */
+function loadClasses(){
+  var rx = new RegExp('^' + NS + 'c:([A-J]):name$');
+  var q1 = fetch(TABLE + '?select=key,value&key=eq.' + encodeURIComponent(classesListKey()),
+                 { headers: hdr(), cache:'no-store' })
+    .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+  var q2 = fetch(TABLE + '?select=key,value&key=like.' + encodeURIComponent(NS + 'c:*:name'),
+                 { headers: hdr(), cache:'no-store' })
+    .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+  return Promise.all([q1, q2])
+    .then(function(rs){
+      var listRow = rs[0] && rs[0][0];
+      var ids = parseClassesList(listRow ? listRow.value : '');
+      var nm = {}, rows = rs[1] || [];
+      for (var i = 0; i < rows.length; i++){
+        var m = rx.exec(rows[i].key || '');
+        if (m) nm[m[1]] = String(rows[i].value || '');
+      }
+      applyClasses(ids, nm);
+      classesOk = true;
+      return CLASSES;
+    })
+    .catch(function(){ classesOk = false; return CLASSES; });
+}
+
+/* 반 하나를 열기 전 관문 — 이 기기가 그 반의 지금 번호를 넣었으면 그대로 통과.
+   창 안에서 다른 반을 고를 수 있으므로, 실제로 들어간 반을 then(반) 으로 알려 준다. */
 function enterClass(c, then){
-  if (isTeacher()){ then(); return; }
+  if (isTeacher()){ then(c); return; }
   loadEntryPins().then(function(){
-    if (!entryPinsOk){ then(); return; }        /* 저장소를 못 읽으면 잠그지 않는다(수첩도 못 여는 상황) */
-    if (entryUnlocked(c)){ then(); return; }
+    if (!entryPinsOk){ then(c); return; }       /* 저장소를 못 읽으면 잠그지 않는다(수첩도 못 여는 상황) */
+    if (entryUnlocked(c)){ then(c); return; }
     openEntryPin(c, then);
   });
 }

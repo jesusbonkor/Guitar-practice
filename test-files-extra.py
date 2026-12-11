@@ -4,6 +4,15 @@ import json, os, urllib.parse, urllib.request, sys, time
 from playwright.sync_api import sync_playwright
 
 URL = 'https://jesusbonkor.github.io/Guitar-practice/'
+# ── 안전장치(2026-12-11): 이 시험은 **운영 kv_store(실제 학생 기록)** 에 쓰고 지운다.
+#    LOCAL=1 은 화면만 로컬에서 띄울 뿐 데이터는 운영 DB 로 간다.
+#    그래서 ALLOW_LIVE=1 없이는 절대 돌지 않는다. 목 검수는 test-classes.py · test-narrow.py 등을 쓴다.
+if os.environ.get('ALLOW_LIVE') != '1':
+    print('!! 운영 kv_store 에 실제로 쓰는 시험입니다(등록·도장·전학·내보내기).')
+    print('   정말 운영에 대고 시험하려면 ALLOW_LIVE=1 을 붙여 주세요.')
+    print('   목으로 도는 검수: test-entry-pin.py / test-classes.py / test-narrow.py / test-ko-wrap.py / test-vertical-names.py')
+    raise SystemExit(2)
+
 SUPA = 'https://iprekzbmihikvpabeems.supabase.co/rest/v1/kv_store'
 # ── 안전장치: 운영 배포판·운영 Supabase 를 향한 실행을 막는다 ────────────────
 # 이 시험은 kv_store 의 demo:* 키를 지우고 학생 자리(c:*:stu:N)를 초기화하는 등

@@ -10,7 +10,8 @@
     pass_entry(pg, 'A')                    # 창이 떠 있으면 1111 을 넣고 들어간다
     pass_entry(pg, 'B', pin='7788')        # 시험에서 다른 번호를 심었을 때
 """
-DEF_PIN = {'A': '1111', 'B': '2222', 'C': '3333'}
+DEF_PIN = {'A': '1111', 'B': '2222', 'C': '3333', 'D': '4444', 'E': '5555',
+           'F': '6666', 'G': '7777', 'H': '8888', 'I': '9999', 'J': '0000'}
 
 
 def entry_open(pg):
@@ -41,8 +42,11 @@ def pass_entry_any(pg, pins=None, wait=500, timeout=6000):
         pg.wait_for_selector('#entryModal:not([hidden])', timeout=timeout)
     except Exception:
         return False
-    title = pg.inner_text('#entryTitle')          # 예: 'B반 입장 번호'
-    cls = title.strip()[:1] if title else 'A'
+    # 어느 반 창인지는 창의 data-cls 로 안다(반 이름을 지어도 흔들리지 않게)
+    cls = (pg.get_attribute('#entryModal', 'data-cls') or '').strip()
+    if not cls:
+        title = pg.inner_text('#entryTitle')      # 예: 'B반 입장 번호'
+        cls = title.strip()[:1] if title else 'A'
     pg.fill('#entryPin', tbl.get(cls, '1111'))
     pg.click('#entryOk')
     pg.wait_for_timeout(wait)

@@ -107,6 +107,7 @@
             <div class="wk-sub" id="weekSub">2026년 · A반 · 월요일 오후 6:00–7:30</div>
             <button type="button" class="wk-sched" id="weekSchedBtn" hidden aria-label="이 반 수업 일정 수정"><span aria-hidden="true">✎</span> 일정 수정</button>
             <button type="button" class="wk-sched" id="entryBtn" hidden aria-label="반별 입장 번호 설정"><span aria-hidden="true">🔑</span> 입장 번호</button>
+            <button type="button" class="wk-sched" id="classMgrBtn" hidden aria-label="반 관리 — 반 이름·반 추가·빈 반 정리"><span aria-hidden="true">🏷</span> 반 관리</button>
           </div>
         </div>
         <button type="button" class="wk-btn" id="nextWeek" aria-label="다음 주 보기">›</button>
@@ -267,10 +268,11 @@
       <div style="min-width:0">
         <p class="eeyebrow">반 입장 번호</p>
         <h2 id="entryTitle">A반 입장 번호</h2>
-        <p class="esub" id="entrySub">선생님이 알려 준 4자리 번호를 넣어 주세요.</p>
+        <p class="esub" id="entrySub">반을 확인하고 선생님이 알려 준 4자리 번호를 넣어 주세요.</p>
       </div>
       <button type="button" class="ex" id="entryClose" aria-label="닫기">✕</button>
     </div>
+    <div class="classbar" id="entryClassBar" role="tablist" aria-label="반 선택"></div>
     <input class="linput pin" id="entryPin" type="tel" inputmode="numeric" maxlength="4" autocomplete="off"
            placeholder="••••" aria-label="4자리 입장 번호">
     <p class="l-err" id="entryErr" hidden></p>
@@ -298,6 +300,28 @@
     <div class="ebtns">
       <button type="button" class="ebtn" id="entrySetCancel">닫기</button>
       <button type="button" class="ebtn primary" id="entrySetSave">저장</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="classMgrModal" hidden role="dialog" aria-modal="true" aria-labelledby="classMgrTitle">
+  <div class="esheet">
+    <div class="grab" aria-hidden="true"></div>
+    <div class="ehead">
+      <div style="min-width:0">
+        <p class="eeyebrow">선생님 설정</p>
+        <h2 id="classMgrTitle">반 관리</h2>
+        <p class="esub" id="classMgrSub">반 이름을 짓고, 반을 더하거나 빈 반을 정리합니다. (최대 10반)</p>
+      </div>
+      <button type="button" class="ex" id="classMgrClose" aria-label="닫기">✕</button>
+    </div>
+    <div class="cnames" id="classMgrRows" role="group" aria-label="반 이름"></div>
+    <button type="button" class="cadd" id="classMgrAdd">＋ 반 추가</button>
+    <p class="l-err" id="classMgrErr" hidden></p>
+    <p class="mnote">반 이름은 반 탭·입장 번호 창·시범 연주 제목에 그대로 보입니다. 학생이 있는 반은 지울 수 없으니 먼저 다른 반으로 옮겨 주세요.</p>
+    <div class="ebtns">
+      <button type="button" class="ebtn" id="classMgrCancel">닫기</button>
+      <button type="button" class="ebtn primary" id="classMgrSave">저장</button>
     </div>
   </div>
 </div>

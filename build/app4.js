@@ -151,7 +151,7 @@ function makeClsChip(c, onClick){
   b.setAttribute('data-cls', c);
   b.setAttribute('role', 'tab');
   b.setAttribute('aria-selected', c === cls ? 'true' : 'false');
-  b.appendChild(el('span', 'cl-name', c + '반'));
+  b.appendChild(el('span', 'cl-name', className(c)));
   b.appendChild(el('span', 'cl-num', ''));
   b.addEventListener('click', onClick);
   return b;
@@ -218,12 +218,23 @@ function useClass(c){
 
 function landPickClass(c){
   if (CLASSES.indexOf(c) < 0 || c === cls) return;
-  /* 반을 바꾸면 그 반 입장 번호를 먼저 확인한다 */
-  enterClass(c, function(){
-    useClass(c);
+  /* 반을 바꾸면 그 반 입장 번호를 먼저 확인한다. 번호 창 안에서 다른 반을 고를 수도 있다 */
+  enterClass(c, function(got){
+    adoptLandClass(got);
     if (landScreen === 'open') renderLandNames();
     fullLoad().then(function(){ if (landScreen === 'open') renderLandNames(); });
   });
+}
+
+/* 입장 번호를 통과한 반으로 화면의 반을 맞춘다 (처음 고른 반 그대로면 아무 것도 하지 않는다) */
+function adoptLandClass(c){
+  if (!c || CLASSES.indexOf(c) < 0) return cls;
+  if (c !== cls){
+    useClass(c);
+    /* 그 반 명단을 읽어 둔다 — 이름 목록이 '불러오는 중…'에 머물지 않게 */
+    if (loadedCls !== cls) fullLoad().then(function(){ if (landScreen === 'open') renderLandNames(); });
+  }
+  return cls;
 }
 
 /* 이미 등록한 학생 이름만 (빈 자리 20개는 보이지 않음) */
@@ -239,7 +250,7 @@ function renderLandNames(){
     if (fresh){
       var other = otherClassWithStudents();
       err.textContent = clsName() + '에는 아직 등록된 이름이 없어요.' +
-        (other ? ' ' + other + '반에 ' + (classCounts ? (classCounts[other] || 0) : 0) + '명이 있어요 — 위에서 ' + other + '반을 눌러 보세요.' :
+        (other ? ' ' + className(other) + '에 ' + (classCounts ? (classCounts[other] || 0) : 0) + '명이 있어요 — 위에서 ' + className(other) + '을 눌러 보세요.' :
                  ' 아래에서 내 이름을 먼저 등록해 주세요.');
       err.hidden = false;
     } else {
@@ -270,9 +281,10 @@ function loadClassCounts(){
                { headers: hdr(), cache:'no-store' })
     .then(function(r){ return r.ok ? r.json() : []; })
     .then(function(rows){
-      var c = { A: 0, B: 0, C: 0 };
+      var c = {};
+      CLASSES.forEach(function(id){ c[id] = 0; });
       for (var i = 0; i < rows.length; i++){
-        var m = /^c:([ABC]):stu:\d+:phone$/.exec(rows[i].key || '');
+        var m = /^c:([A-J]):stu:\d+:phone$/.exec(rows[i].key || '');
         if (m) c[m[1]] += 1;
       }
       classCounts = c;
@@ -326,7 +338,7 @@ function doLandAuth(){
 }
 
 function startLandReg(){
-  enterClass(cls, startLandRegNow);
+  enterClass(cls, function(got){ adoptLandClass(got); startLandRegNow(); });
 }
 
 function startLandRegNow(){
@@ -617,7 +629,7 @@ function renderMoveList(){
     var b = el('button', 'mlcs');
     b.type = 'button';
     b.setAttribute('data-cls', c);
-    b.appendChild(el('span', 'mlcs-name', c + '반'));
+    b.appendChild(el('span', 'mlcs-name', className(c)));
     var sub = el('span', 'mlcs-sub', '빈 자리 확인 중…');
     b.appendChild(sub);
     b.disabled = true;
@@ -645,7 +657,7 @@ function pickMoveClass(c){
   var kids = moveList.children;
   for (var k = 0; k < kids.length; k++) kids[k].classList.toggle('on', kids[k].getAttribute('data-cls') === c);
   moveNote.classList.remove('bad');
-  moveNote.textContent = nameOf(moveFor) + ' 학생을 ' + c + '반 첫 빈자리로 옮깁니다.';
+  moveNote.textContent = nameOf(moveFor) + ' 학생을 ' + className(c) + ' 첫 빈자리로 옮깁니다.';
   paintMoveOk();
 }
 
@@ -868,13 +880,65 @@ function saveSched(){
 var entryModal = $('entryModal'), entryPinIn = $('entryPin'), entryErr = $('entryErr');
 var entryGate = null;      /* { c: 'A', then: function } — 번호를 넣으면 이 일을 이어서 한다 */
 
+/* 창 안의 반 선택 — 지금 쓰는 반(A반·B반·C반 …)을 모두 늘어놓는다 */
+function buildEntryClassBar(){
+  var bar = $('entryClassBar');
+  if (!bar) return;
+  bar.textContent = '';
+  CLASSES.forEach(function(c){
+    var b = el('button', 'cls-chip', '');
+    b.type = 'button';
+    b.setAttribute('data-cls', c);
+    b.setAttribute('role', 'tab');
+    b.appendChild(el('span', 'cl-name', className(c)));
+    b.addEventListener('click', function(){ pickEntryClass(c); });
+    bar.appendChild(b);
+  });
+  paintEntryClassBar();
+}
+
+function paintEntryClassBar(){
+  var bar = $('entryClassBar');
+  if (!bar) return;
+  var kids = bar.children, cur = entryGate ? entryGate.c : '';
+  for (var i = 0; i < kids.length; i++){
+    var on = kids[i].getAttribute('data-cls') === cur;
+    kids[i].classList.toggle('on', on);
+    kids[i].setAttribute('aria-selected', on ? 'true' : 'false');
+  }
+}
+
+function paintEntryPinHead(){
+  var c = entryGate ? entryGate.c : cls;
+  $('entryTitle').textContent = className(c) + ' 입장 번호';
+  entryModal.setAttribute('data-cls', c);
+  paintEntryClassBar();
+}
+
+/* 창에서 다른 반을 고르면 제목·번호가 그 반 것으로 바뀐다.
+   그 반을 이 기기에서 이미 열어 둔 상태면 번호를 다시 묻지 않고 바로 들어간다. */
+function pickEntryClass(c){
+  if (!entryGate || CLASSES.indexOf(c) < 0 || c === entryGate.c) return;
+  if (entryUnlocked(c)){
+    entryGate.c = c;
+    acceptEntry();
+    return;
+  }
+  entryGate.c = c;
+  paintEntryPinHead();
+  entryPinIn.value = '';
+  entryErr.hidden = true;
+  try { entryPinIn.focus(); } catch(e){}
+}
+
 function openEntryPin(c, then){
   entryGate = { c: c, then: then };
-  $('entryTitle').textContent = c + '반 입장 번호';
-  $('entrySub').textContent = '선생님이 알려 준 4자리 번호를 넣어 주세요.';
+  $('entrySub').textContent = '반을 확인하고 선생님이 알려 준 4자리 번호를 넣어 주세요.';
   entryPinIn.value = '';
   entryErr.hidden = true;
   $('entryOk').disabled = false;
+  buildEntryClassBar();
+  paintEntryPinHead();
   entryModal.hidden = false;
   setTimeout(function(){ try { entryPinIn.focus(); } catch(e){} }, 60);
 }
@@ -884,6 +948,16 @@ function closeEntryPin(){
   entryModal.hidden = true;
   entryPinIn.value = '';
   entryErr.hidden = true;
+}
+
+/* 번호를 통과했거나, 이미 열어 둔 반이라 그냥 들어갈 때 — 실제로 들어간 반을 넘긴다 */
+function acceptEntry(){
+  var g = entryGate;
+  entryGate = null;
+  entryModal.hidden = true;
+  entryPinIn.value = '';
+  entryErr.hidden = true;
+  if (g && g.then) g.then(g.c);
 }
 
 function doEntryPin(){
@@ -896,12 +970,8 @@ function doEntryPin(){
     entryErr.hidden = false;
     return;
   }
-  entryGate = null;
   remember(entryAuthKey(g.c), pin);   /* 이 기기는 다음부터 바로 들어간다 */
-  entryModal.hidden = true;
-  entryPinIn.value = '';
-  entryErr.hidden = true;
-  if (g.then) g.then();
+  acceptEntry();
 }
 
 /* ═══════════════ 선생님: 반별 입장 번호 설정 ═══════════════ */
@@ -914,7 +984,7 @@ function buildEntryPinRows(){
   CLASSES.forEach(function(c){
     var row = el('div', 'pinrow');
     row.setAttribute('data-cls', c);
-    row.appendChild(el('span', 'pinrow-cls', c + '반'));
+    row.appendChild(el('span', 'pinrow-cls', className(c)));
     var inp = document.createElement('input');
     inp.className = 'pinrow-in';
     inp.type = 'tel';
@@ -973,7 +1043,7 @@ function saveEntrySet(){
     var inp = entrySetIn[c];
     var v = String((inp && inp.value) || '').replace(/[^0-9]/g, '');
     vals[c] = v;
-    if (!bad && !/^[0-9]{4}$/.test(v)) bad = c + '반 번호를 4자리 숫자로 넣어 주세요.';
+    if (!bad && !/^[0-9]{4}$/.test(v)) bad = className(c) + ' 번호를 4자리 숫자로 넣어 주세요.';
   });
   if (bad){ entrySetErr.textContent = bad; entrySetErr.hidden = false; return; }
   var changed = [];
@@ -989,8 +1059,186 @@ function saveEntrySet(){
     entrySetErr.hidden = false;
     return;
   }
-  toast('반별 입장 번호를 바꿨어요 · ' + changed.join('·') + '반', 4600);
+  toast('반별 입장 번호를 바꿨어요 · ' + changed.map(className).join('·'), 4600);
   closeEntrySet();
+}
+
+/* ═══════════════ 선생님: 반 관리 (반 이름 짓기 · 반 늘리기 · 빈 반 정리) ═══════════════ */
+var classMgrModal = $('classMgrModal'), classMgrRows = $('classMgrRows'), classMgrErr = $('classMgrErr');
+var classMgrOn = false, classMgrTrigger = null;
+var classMgrDraft = [];      /* [{ id: 'D', name: '화요 기타반', del: false }] */
+
+function openClassMgr(){
+  if (!isTeacher() || classMgrOn) return;
+  classMgrDraft = CLASSES.map(function(c){ return { id: c, name: className(c), del: false }; });
+  classMgrOn = true;
+  classMgrTrigger = $('classMgrBtn');
+  classMgrErr.hidden = true;
+  renderClassMgr();
+  classMgrModal.hidden = false;
+  setTimeout(function(){
+    try { classMgrRows.querySelector('.cname-in').focus({ preventScroll: true }); } catch(e){}
+  }, 60);
+}
+
+function closeClassMgr(){
+  if (!classMgrOn) return;
+  classMgrOn = false;
+  classMgrModal.hidden = true;
+  classMgrErr.hidden = true;
+  if (classMgrTrigger && !classMgrTrigger.hidden){ try { classMgrTrigger.focus({ preventScroll: true }); } catch(e){} }
+  classMgrTrigger = null;
+}
+
+function classMgrFail(msg){
+  classMgrErr.textContent = msg;
+  classMgrErr.hidden = false;
+}
+
+/* 초안에서 아직 쓰지 않는 첫 반(A→J). 다 쓰면 빈 글자 */
+function nextFreeClassId(){
+  for (var i = 0; i < CLASS_IDS.length; i++){
+    var id = CLASS_IDS[i], used = false;
+    for (var k = 0; k < classMgrDraft.length; k++){
+      if (classMgrDraft[k].id === id && !classMgrDraft[k].del) used = true;
+    }
+    if (!used) return id;
+  }
+  return '';
+}
+
+/* 화면에 적힌 이름을 초안으로 옮긴다 — 반을 더하거나 지우기로 표시할 때 적던 이름이 사라지지 않게 */
+function syncClassMgrDraft(){
+  classMgrDraft.forEach(function(row){
+    var inp = classMgrRows.querySelector('.cname-in[data-cls="' + row.id + '"]');
+    if (inp) row.name = String(inp.value || '');
+  });
+}
+
+function renderClassMgr(){
+  syncClassMgrDraft();          /* 다시 그리기 전에 지금 적힌 이름을 초안으로 옮긴다 */
+  classMgrRows.textContent = '';
+  classMgrDraft.forEach(function(row){
+    var wrap = el('div', 'cname-row' + (row.del ? ' dropped' : ''));
+    wrap.setAttribute('data-cls', row.id);
+    wrap.appendChild(el('span', 'cname-id', row.id));
+    var inp = document.createElement('input');
+    inp.className = 'cname-in';
+    inp.type = 'text';
+    inp.maxLength = 12;
+    inp.autocomplete = 'off';
+    inp.value = row.name;
+    inp.setAttribute('data-cls', row.id);
+    inp.setAttribute('aria-label', className(row.id) + ' 이름');
+    inp.addEventListener('input', function(){ classMgrErr.hidden = true; });
+    inp.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); saveClassMgr(); } });
+    wrap.appendChild(inp);
+    var del = el('button', 'cdel', row.del ? '되돌리기' : '지우기');
+    del.type = 'button';
+    del.setAttribute('aria-label', row.id + '반 ' + (row.del ? '지우기 취소' : '지우기'));
+    del.addEventListener('click', function(){
+      if (row.del){ row.del = false; classMgrErr.hidden = true; renderClassMgr(); return; }
+      askDropClass(row);
+    });
+    wrap.appendChild(del);
+    classMgrRows.appendChild(wrap);
+  });
+  paintClassMgrAdd();
+}
+
+function paintClassMgrAdd(){
+  var add = $('classMgrAdd');
+  if (!add) return;
+  var free = nextFreeClassId();
+  add.hidden = !free;
+  add.disabled = !free;
+  add.textContent = free ? ('＋ 반 추가 (' + free + '반)') : '반은 10개까지 만들 수 있어요';
+}
+
+/* 학생이 있는 반은 지우지 않는다 — 먼저 다른 반으로 옮기게 안내한다 */
+function askDropClass(row){
+  if (row.del) return;
+  var live = 0;
+  classMgrDraft.forEach(function(r){ if (!r.del) live++; });
+  if (live <= 1){ classMgrFail('반이 하나는 있어야 해요.'); return; }
+  fetchPhones(row.id, function(err, map){
+    if (err){ classMgrFail('학생 명단을 확인하지 못했어요. 연결을 확인하고 다시 눌러 주세요.'); return; }
+    var n = PER - emptyCountOf(map);
+    if (n > 0){
+      classMgrFail(className(row.id) + '에 학생 ' + n + '명이 있어 지울 수 없어요. 먼저 다른 반으로 옮겨 주세요.');
+      return;
+    }
+    row.del = true;
+    classMgrErr.hidden = true;
+    renderClassMgr();
+  });
+}
+
+function addClassRow(){
+  var id = nextFreeClassId();
+  if (!id){ classMgrFail('반은 10개까지 만들 수 있어요.'); return; }
+  classMgrDraft.push({ id: id, name: id + '반', del: false });
+  classMgrErr.hidden = true;
+  renderClassMgr();
+  var inp = classMgrRows.querySelector('.cname-in[data-cls="' + id + '"]');
+  if (inp){
+    try { inp.focus({ preventScroll: true }); inp.select(); } catch(e){}
+    try {
+      var sheet = classMgrModal.querySelector('.esheet');
+      if (sheet) sheet.scrollTop = sheet.scrollHeight;
+      inp.scrollIntoView({ block: 'center' });
+    } catch(e){}
+  }
+}
+
+function saveClassMgr(){
+  if (!isTeacher() || !classMgrOn) return;
+  var kept = [], names = {};
+  classMgrDraft.forEach(function(row){
+    if (row.del) return;
+    var inp = classMgrRows.querySelector('.cname-in[data-cls="' + row.id + '"]');
+    var raw = String((inp ? inp.value : row.name) || '').replace(/\s+/g, ' ').trim().slice(0, 12);
+    kept.push(row.id);
+    names[row.id] = raw || (row.id + '반');
+  });
+  if (!kept.length){ classMgrFail('반이 하나는 있어야 해요.'); return; }
+  var listChanged = kept.join(',') !== CLASSES.join(',');
+  var renamed = [];
+  kept.forEach(function(id){ if (className(id) !== names[id]) renamed.push(id); });
+  if (!listChanged && !renamed.length){
+    classMgrFail('바뀐 것이 없어요. 반 이름을 고치거나 반을 더해 주세요.');
+    return;
+  }
+  renamed.forEach(function(id){ store.set(classNameKey(id), names[id]); });
+  if (listChanged) store.set(classesListKey(), JSON.stringify(kept));
+  CLASSES = kept.slice(0);
+  classNames = names;
+  if (CLASSES.indexOf(cls) < 0) cls = CLASSES[0];
+  closeClassMgr();
+  rebuildClassUI();
+  toast('반을 정리했어요 · ' + CLASSES.map(className).join('·'), 4600);
+}
+
+/* 반 목록·이름이 바뀐 뒤 화면 전체를 다시 그린다 */
+function rebuildClassUI(){
+  if (CLASSES.indexOf(cls) < 0) cls = CLASSES[0];
+  buildAllCards();
+  buildClassBar();
+  buildLandBars();
+  loadClassCounts();
+  paintWeekHeader();
+  paintWho();
+  paintDemo();
+  if (!isTeacher()) return;
+  fullLoad().then(function(){
+    layoutRoster();
+    paintWeekHeader();
+    paintAll();
+    placePractice();
+    paintWho();
+    paintDemo();
+    if (monthOn) paintMonth();
+  });
 }
 
 /* ═══════════════ 반 · 보기 전환 · 시작 ═══════════════ */
@@ -1102,7 +1350,21 @@ function autoLogin(){
 
 function boot(){
   var c0 = recall('guitar_class');
-  if (c0 && CLASSES.indexOf(c0) >= 0) cls = c0;
+  if (c0 && CLASS_IDS.indexOf(c0) >= 0) cls = c0;
+  /* 지난번에 들어왔던 기기면 수첩으로, 처음이면 깨끗한 입장 화면으로
+     (반 목록을 읽는 동안 화면이 비어 있지 않게 먼저 그린다) */
+  var role0 = recall('guitar_last_role');
+  if (role0 === 'teacher' || role0 === 'student') showSheet();
+  else showLanding('home');
+  /* 반 목록(classes:list)을 먼저 읽어야 반 칩·반 이름·저장 접두어가 맞는다 */
+  loadClasses().then(function(){
+    if (c0 && CLASSES.indexOf(c0) >= 0) cls = c0;
+    else if (CLASSES.indexOf(cls) < 0) cls = CLASSES[0];
+    bootClasses();
+  });
+}
+
+function bootClasses(){
   buildClassBar();
   buildLandBars();
   loadClassCounts();
@@ -1113,11 +1375,6 @@ function boot(){
   paintWho();
   paintWeekHeader();
   setView('week');
-
-  /* 지난번에 들어왔던 기기면 수첩으로, 처음이면 깨끗한 입장 화면으로 */
-  var role0 = recall('guitar_last_role');
-  if (role0 === 'teacher' || role0 === 'student') showSheet();
-  else showLanding('home');
 
   fullLoad()
     .then(function(){ return loadEntryPins(); })
@@ -1130,7 +1387,9 @@ function boot(){
       paintWho();
       paintDemo();
       if (monthOn) paintMonth();
-      if (identity()) showSheet(); else showLanding('home');
+      /* 이미 반을 고르거나 선생님 화면을 여는 중이면 그 화면을 그대로 둔다 */
+      if (identity()) showSheet();
+      else if (landScreen === '' || landScreen === 'home') showLanding('home');
       try { document.documentElement.setAttribute('data-boot', 'ready'); } catch(e){}
     })
     .catch(function(err){ try { console.error('boot', err); } catch(e){} });
@@ -1214,10 +1473,23 @@ document.addEventListener('keydown', function(ev){
   if (ev.key === 'Escape' && !entrySetModal.hidden){ ev.preventDefault(); closeEntrySet(); }
 });
 
+/* ── 반 관리 시트 ── */
+$('classMgrBtn').addEventListener('click', openClassMgr);
+$('classMgrSave').addEventListener('click', saveClassMgr);
+$('classMgrCancel').addEventListener('click', closeClassMgr);
+$('classMgrClose').addEventListener('click', closeClassMgr);
+$('classMgrAdd').addEventListener('click', addClassRow);
+classMgrModal.addEventListener('click', function(ev){ if (ev.target === classMgrModal) closeClassMgr(); });
+document.addEventListener('keydown', function(ev){
+  if (ev.key === 'Escape' && !classMgrModal.hidden){ ev.preventDefault(); closeClassMgr(); }
+});
+
 /* ── 입장 화면 ── */
 $('lGoReg').addEventListener('click', startLandReg);
 $('lGoReg2').addEventListener('click', startLandReg);
-$('lGoOpen').addEventListener('click', function(){ enterClass(cls, function(){ showLanding('open'); }); });
+$('lGoOpen').addEventListener('click', function(){
+  enterClass(cls, function(got){ adoptLandClass(got); showLanding('open'); });
+});
 $('lGoTeacher').addEventListener('click', function(){
   $('lTPin').value = '';
   $('lTErr').hidden = true;
