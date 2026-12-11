@@ -159,3 +159,16 @@
   - headless 실측(모두 **목 Supabase**, 운영 DB 무변경): **`test-entry-pin.py` 신설 124/124** — 기본값/저장값/틀린·짧은 번호 거부/기억·재입장/반 전환/등록 게이트/선생님 무질문 전환/설정 창 표시·저장·거부/번호 변경 뒤 자동 입장 차단/키 이름 공간/320·360 × 글꼴 125% 잘림·가로넘침 0/문서에 번호 없음. 기존 검수 유지: `test-narrow.py` **1216/1216**, `test-ko-wrap.py` **335/335**, `test-vertical-names.py` **127/127**, `test-sched.py` **72/72**(모두 입장 번호 창을 통과시키는 `entry_pin_util.pass_entry*` 도우미 추가).
   - 배포판 **읽기 전용 스모크 21/21**(최종 배포판에서 다시 확인)(`smoke-live-readonly.py`, GET 외 차단): 입장 화면·반 입장 번호 창(학생)·선생님 주간·`🔑 입장 번호` 설정 창에 A·B·C 세 반 번호 표시, 잘림 0, JS 오류 0, **kv_store 쓰기 요청 0건**(운영 `c:*:entry:pin` 행 아직 없음 → 기본값으로 뜸).
   - 스크린샷: `work/guitar-practice-web/build/shots-entry/entry-pin-360.png`(학생 4자리 창), `teacher-entry-pins-360.png`·`-390.png`(선생님 반별 번호), `build/shots-ko/live-entry-pin-360.png`·`live-teacher-entry-pins-360.png`(배포판).
+
+- 13차 배포: 2026-12-11 20:5x KST · `d0804c3` "반 10개(A~J)까지 늘리기·반 이름 짓기·입장 번호 창에서 반 고르기"
+  - index.html **270,940 B**, md5 `934e12ed11c39469a6475e28e69a5358` (로컬 = 배포판, `curl` 일치 · HTTP 200 · Pages `built`)
+  - **입장 번호 창의 반 고르기**: `#entryModal` 위에 `#entryClassBar`(지금 쓰는 반 단추)를 두고, 단추를 누르면 제목·`data-cls`가 그 반으로 바뀐다. 번호를 넣으면 `then(반)` 으로 **실제 들어간 반**을 넘겨 `cls`를 그 반으로 맞춘다(등록·이름 목록이 그 반으로 열림). 이미 그 반을 열어 둔 기기(`entryUnlocked`)면 번호를 다시 묻지 않고 지나가고, 창을 닫으면 반은 그대로다.
+  - **반 10개(A~J)**: `classes:list`(JSON, 없으면 `["A","B","C"]`) · `c:{반}:name`(없으면 `{반}반`). `CLASS_IDS` A~J, 입장 번호 기본값은 `entryDefPin`(A 1111 … I 9999 · J 0000). `loadEntryPins`·`loadClassCounts` 정규식을 `[A-J]` 로 넓혔다.
+  - **선생님 🏷 반 관리**: `＋ 반 추가 (D반)` 로 D~J까지(최대 10), 이름 바로 적기(12자), 이름 고치기, `지우기`는 `fetchPhones` 로 학생 수를 확인해 **빈 반만** 표시(학생이 있으면 몇 명인지 안내), 마지막 한 반은 못 지운다. 지운 반의 `c:{반}:*` 값은 지우지 않아 되살릴 수 있다. 저장은 바뀐 이름만 `store.set`, 목록이 바뀌면 `classes:list` 1건.
+  - **반 이름이 화면 전체에**: 반 칩(`makeClsChip`)·입장 번호 창·`weekSub`·시범 연주 제목·반 옮기기 목록·`🔑 입장 번호` 줄·등록/열기 안내문·토스트까지 `className()`.
+  - **CSS**: `.classbar` 줄바꿈(`flex-wrap`), `.cls-chip` `flex:1 1 calc(25% - 5px)`, `.cl-name` 13.5px·`overflow-wrap:anywhere`, `.pinrow` 이름칸 `minmax(56px,38%)`, `.cname-row` 는 430px 이하에서 이름칸이 아랫줄 전체.
+  - **boot**: `loadClasses()` 를 먼저 읽고 그리되, 입장 화면은 즉시 띄운다. boot 끝의 `showLanding('home')` 은 이미 반을 고르는 중이면 화면을 되돌리지 않는다(빠른 클릭 경쟁 제거).
+  - headless 실측(모두 **목 Supabase**, 운영 DB 무변경): **`test-classes.py` 신설 165/165**(창에서 반 고르기·틀린 번호 거부·이미 연 반 자동 통과·등록/열기·반 3→10·이름 짓기·`classes:list`·새 반 4444 입장·학생 등록·전학·지우기 보호·재접속 유지·320/360 × 큰 글꼴). 기존: `test-entry-pin.py` 124/124, `test-narrow.py` 1216/1216, `test-ko-wrap.py` 335/335, `test-vertical-names.py` 127/127, `test-sched.py` 72/72.
+  - 배포판 **읽기 전용 스모크 21/21** + **`shots-live-classes.py` 신설 39/39**(390·360·320: 창의 반 단추 3개·제목 전환·반 관리 3줄·`＋ 반 추가 (D반)`·JS 오류 0·**kv_store 쓰기 0건**).
+  - 스크린샷: `build/shots-classes/guitar-entry-class-390.png`·`-360.png`(창의 반 고르기), `guitar-classmgr-390.png`·`-360.png`·`-320.png`(반 관리), `classbar-360.png`·`entry-class-360.png`·`classmgr-360.png`·`move-360.png`(목 10반), `build/shots-ko/live-*`.
+  - **안전장치**: `LOCAL=1` 이어도 화면만 로컬일 뿐 데이터는 운영 DB로 가는 시험(`test-transfer.py`·`test-move-isolation.py`·`test-files.py`·`test-files-extra.py`)에 `ALLOW_LIVE=1` 없이는 실행을 거부하는 가드를 넣었다.
