@@ -1193,6 +1193,9 @@
     box-shadow:inset 0 0 0 1px var(--stamp-soft);
   }
   .timerow{display:flex;align-items:center;gap:8px;margin-top:8px}
+  /* 시작·끝 시간 한 칸 — 넓은 화면에서는 라벨 없이 [시간] – [시간], 좁은 화면에서는 라벨과 함께 위아래 */
+  .titem{display:flex;align-items:center;gap:7px;flex:1 1 0;min-width:0}
+  .tlab{display:none;flex:none;font-weight:800;color:var(--ink-3);letter-spacing:.02em}
   .tin{
     flex:1;min-width:0;min-height:48px;padding:0 8px;
     font-family:inherit;font-size:16px;font-weight:800;color:var(--ink);text-align:center;
@@ -1461,6 +1464,101 @@
     .cl-name{font-size:11.5px}
     .cl-num{font-size:9.5px}
   }
+
+  /* ───────── 좁은 화면(210px·큰 글자) 시트: 한 화면에 들어오게 ─────────
+     여백·제목 글자를 크게 줄이고, 보조 설명은 짧은 판으로 바꾸거나 감춘다. */
+  .narrow-tx{display:none}
+  @media (max-width:300px){
+    .modal{padding:6px 6px 0}
+    .esheet{
+      max-height:calc(100vh - 6px);
+      padding:5px 11px calc(7px + env(safe-area-inset-bottom));
+      border-radius:14px 14px 0 0;
+    }
+    .esheet .grab{width:30px;height:3px;margin:0 auto 5px}
+    .esheet .ehead{gap:6px}
+    .esheet .eeyebrow{font-size:8.5px;letter-spacing:.05em;line-height:1.25}
+    .esheet h2,.esheet.compact h2{font-size:13.5px;margin-top:1px;line-height:1.22}
+    .esheet .esub{font-size:9.5px;line-height:1.3;margin-top:1px}
+    .esheet .ex{width:27px;height:27px;font-size:11.5px;margin-top:0}
+    .esheet .elabel-row{margin-top:7px;gap:6px}
+    .esheet .elabel{font-size:9.5px;letter-spacing:.03em}
+    .esheet .eopt{font-size:9.5px}
+    .wide-tx{display:none}
+    .narrow-tx{display:inline}
+    .esheet .ebtns{margin-top:7px;gap:6px}
+    .esheet .ebtn{min-height:38px;font-size:12.5px}
+    .esheet .l-err{margin-top:5px;font-size:10.5px}
+    .esheet .mnote{margin-top:6px;font-size:10px;line-height:1.35}
+    #classMgrModal .esub{display:none}
+    /* 일정 수정 — 요일 4+3 두 줄, 시간은 시작·끝 위아래 한 줄씩 */
+    #schedModal .ehead{margin-bottom:0}
+    #schedModal .esub{display:none}
+    #schedModal .t-hint{display:none}
+    .esheet .dchips{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:5px}
+    .esheet .dchip{min-height:30px;padding:0;font-size:12px;border-radius:8px;border-width:1.2px}
+    .esheet .timerow{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;margin-top:5px}
+    .esheet .tsep{display:none}
+    .esheet .tlab{display:block;flex:none;white-space:nowrap;font-size:9.5px}
+    .esheet .tin{flex:1 1 auto;min-height:32px;padding:0 8px;font-size:12.5px;text-align:left;border-radius:9px}
+    .esheet .sched-prev{margin-top:6px;padding:5px 8px;border-radius:9px;font-size:9.5px;line-height:1.35}
+    .esheet .sched-prev b{font-size:10.5px}
+    #schedModal .pv-tail{display:none}
+    /* 입장 번호 설정 */
+    .esheet .pinrows{gap:5px;margin-top:6px}
+    .esheet .pinrow{grid-template-columns:minmax(48px,38%) minmax(0,1fr);gap:6px;padding:4px 7px;border-radius:10px}
+    .esheet .pinrow-cls{font-size:11px;line-height:1.2}
+    .esheet .pinrow-in{min-height:31px;font-size:14px;letter-spacing:.2em;border-radius:8px}
+    /* 반 관리 */
+    .esheet .cnames{gap:5px;margin-top:6px}
+    .esheet .cname-row{padding:3px 6px;gap:4px;border-radius:10px}
+    .esheet .cname-in{min-height:29px;font-size:11.5px;border-radius:8px}
+    .esheet .cname-row .cdel{min-height:27px;padding:0 6px;font-size:9.5px;border-radius:8px}
+    .esheet .cadd{min-height:31px;margin-top:5px;font-size:11px}
+    #classMgrModal .mnote{font-size:9.5px}
+    /* 평가 도장 — 두 칸이면 글자가 뭉개져서 한 칸씩 */
+    .esheet .egrid{grid-template-columns:minmax(0,1fr);gap:4px;margin-top:5px}
+    .esheet .ebadge{min-height:36px;padding:3px 7px;gap:6px;font-size:11px;border-radius:9px}
+    .esheet .ebadge .em{width:23px;height:23px}
+    .esheet .lab-row{margin-top:7px}
+    .esheet .enote{min-height:36px;margin-top:4px;padding:6px 8px;font-size:11.5px;border-radius:8px}
+    .esheet .ecount{margin-top:2px;font-size:9.5px}
+    /* 반 옮기기 */
+    .esheet .mlist{gap:5px;margin-top:6px}
+    /* 학생: 반 입장 번호 */
+    .esheet .classbar{gap:4px;margin-top:7px}
+    .esheet .cls-chip{min-height:34px;padding:2px 2px}
+    .esheet .cl-name{font-size:11px}
+    .esheet .cl-num{font-size:9.5px}
+    .esheet .linput{margin-top:8px}
+    .esheet .linput.pin{min-height:40px;font-size:17px}
+    /* 입장 화면(학생 등록·이름 고르기·선생님 로그인)도 세로로 길지 않게 */
+    .landing{padding:calc(16px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom))}
+    .lhead{margin-bottom:10px}
+    .leyebrow{font-size:9px;letter-spacing:.12em}
+    .ltitle{font-size:17px;margin-top:4px}
+    .lsub{margin-top:3px;font-size:10px}
+    .lhome{gap:8px}
+    .lcard{min-height:60px;padding:9px 11px;gap:10px;border-radius:14px}
+    .lc-ico{width:36px;height:36px;font-size:17px}
+    .lc-tx b{font-size:15px}
+    .lc-tx small{margin-top:1px;font-size:10.5px}
+    .lnote{margin-top:10px;font-size:10.5px;line-height:1.5}
+    .lback{min-height:30px;margin:-2px 0 4px -4px;font-size:11px}
+    .lpanel h2{font-size:18px;line-height:1.25}
+    .llead{margin-top:4px;font-size:11px;line-height:1.4}
+    .lpanel .classbar{margin-top:9px}
+    .lfield{margin-top:9px}
+    .lfield > span{margin-bottom:3px;font-size:10px;letter-spacing:.04em}
+    .lfield input,.linput{min-height:43px;padding:0 11px;font-size:14px;border-radius:11px}
+    .linput{margin-top:10px}
+    .linput.pin{font-size:17px}
+    .lprimary{min-height:47px;margin-top:11px;font-size:14px;border-radius:12px}
+    .lsecondary{min-height:41px;margin-top:10px;font-size:11.5px}
+    .l-err{margin-top:7px;font-size:11px}
+    .lnames{gap:5px;margin-top:9px}
+    .lname{min-height:46px;padding:4px 10px;gap:8px;border-radius:11px}
+  }
 </style>
 </head>
 <body>
@@ -1500,7 +1598,7 @@
     <div class="lpanel" id="lReg" hidden>
       <button type="button" class="lback" id="lRegBack">‹ 처음으로</button>
       <h2>내 이름 등록하기</h2>
-      <p class="llead">반을 고르고 이름과 전화번호를 넣으면 빈자리에 바로 들어갑니다.</p>
+      <p class="llead"><span class="wide-tx">반을 고르고 이름과 전화번호를 넣으면 빈자리에 바로 들어갑니다.</span><span class="narrow-tx">반을 고르고 이름·전화번호를 넣으세요.</span></p>
       <div class="classbar" id="lRegClassBar" role="tablist" aria-label="반 선택"></div>
       <label class="lfield"><span>이름</span>
         <input id="lRegName" type="text" maxlength="20" autocomplete="off" placeholder="예: 김하늘"></label>
@@ -1703,19 +1801,25 @@
     </div>
     <div class="elabel-row">
       <p class="elabel">수업 요일</p>
-      <span class="eopt" id="schedDayHint">여러 개 골라도 됩니다</span>
+      <span class="eopt" id="schedDayHint"><span class="wide-tx">여러 개 골라도 됩니다</span><span class="narrow-tx">여러 개 가능</span></span>
     </div>
     <div class="dchips" id="schedDays" role="group" aria-label="수업 요일"></div>
     <div class="elabel-row">
       <p class="elabel">수업 시간</p>
-      <span class="eopt">오전·오후는 시계에서 고르세요</span>
+      <span class="eopt t-hint">오전·오후는 시계에서 고르세요</span>
     </div>
     <div class="timerow">
-      <input id="schedStart" class="tin" type="time" step="600" value="18:00" aria-label="수업 시작 시간">
+      <div class="titem">
+        <span class="tlab" aria-hidden="true">시작</span>
+        <input id="schedStart" class="tin" type="time" step="600" value="18:00" aria-label="수업 시작 시간">
+      </div>
       <span class="tsep" aria-hidden="true">–</span>
-      <input id="schedEnd" class="tin" type="time" step="600" value="19:30" aria-label="수업 끝 시간">
+      <div class="titem">
+        <span class="tlab" aria-hidden="true">종료</span>
+        <input id="schedEnd" class="tin" type="time" step="600" value="19:30" aria-label="수업 끝 시간">
+      </div>
     </div>
-    <p class="sched-prev" id="schedPrevBox">학생 화면에는 <b id="schedPreview">월요일 오후 6:00–7:30</b> 처럼 보입니다.</p>
+    <p class="sched-prev" id="schedPrevBox"><span class="pv-lead wide-tx">학생 화면에는 </span><span class="pv-lead narrow-tx">학생 화면 </span><b id="schedPreview">월요일 오후 6:00–7:30</b><span class="pv-tail"> 처럼 보입니다.</span></p>
     <p class="l-err" id="schedErr" hidden></p>
     <div class="ebtns">
       <button type="button" class="ebtn" id="schedCancel">닫기</button>
@@ -1778,7 +1882,7 @@
     </div>
     <div class="pinrows" id="entryPinRows" role="group" aria-label="반별 입장 번호"></div>
     <p class="l-err" id="entrySetErr" hidden></p>
-    <p class="mnote">이 번호를 학생들에게 알려 주세요. 바꾸면 그 반 학생들 기기도 새 번호를 넣어야 합니다.</p>
+    <p class="mnote"><span class="wide-tx">이 번호를 학생들에게 알려 주세요. 바꾸면 그 반 학생들 기기도 새 번호를 넣어야 합니다.</span><span class="narrow-tx">바꾸면 학생 기기도 새 번호를 넣어야 해요.</span></p>
     <div class="ebtns">
       <button type="button" class="ebtn" id="entrySetCancel">닫기</button>
       <button type="button" class="ebtn primary" id="entrySetSave">저장</button>
@@ -1800,7 +1904,7 @@
     <div class="cnames" id="classMgrRows" role="group" aria-label="반 이름"></div>
     <button type="button" class="cadd" id="classMgrAdd">＋ 반 추가</button>
     <p class="l-err" id="classMgrErr" hidden></p>
-    <p class="mnote">반 이름은 반 탭·입장 번호 창·시범 연주 제목에 그대로 보입니다. 학생이 있는 반은 지울 수 없으니 먼저 다른 반으로 옮겨 주세요.</p>
+    <p class="mnote"><span class="wide-tx">반 이름은 반 탭·입장 번호 창·시범 연주 제목에 그대로 보입니다. 학생이 있는 반은 지울 수 없으니 먼저 다른 반으로 옮겨 주세요.</span><span class="narrow-tx">학생이 있는 반은 옮긴 뒤에 지울 수 있어요.</span></p>
     <div class="ebtns">
       <button type="button" class="ebtn" id="classMgrCancel">닫기</button>
       <button type="button" class="ebtn primary" id="classMgrSave">저장</button>
@@ -6160,7 +6264,12 @@ function openSched(){
   schedPick = sc.days.slice();
   schedStartIn.value = sc.start;
   schedEndIn.value = sc.end;
-  $('schedTitle').textContent = clsName() + ' 수업 일정';
+  /* 210px 처럼 좁은 화면에서는 제목이 여러 줄로 꺾여 버튼을 밀어내므로
+     제목은 「수업 일정」 한 줄, 반 이름은 위의 작은 줄로 올린다 */
+  var narrow = narrowSheet();
+  $('schedTitle').textContent = narrow ? '수업 일정' : clsName() + ' 수업 일정';
+  var eb = document.querySelector('#schedModal .eeyebrow');
+  if (eb) eb.textContent = narrow ? clsName() : '수업 일정';
   $('schedSub').textContent = '학생 화면에도 이 일정이 함께 보입니다.';
   schedErr.hidden = true;
   paintSchedChips();
@@ -6221,9 +6330,18 @@ function paintEntryClassBar(){
   }
 }
 
+/* 210px 처럼 좁은 화면인가 — 시트 제목을 한 줄로 줄이는 데 쓴다 */
+function narrowSheet(){
+  try { return window.matchMedia('(max-width:300px)').matches; } catch(e){ return false; }
+}
+
 function paintEntryPinHead(){
   var c = entryGate ? entryGate.c : cls;
-  $('entryTitle').textContent = className(c) + ' 입장 번호';
+  /* 좁은 화면에서는 긴 제목이 두 줄로 꺾이므로 반 이름은 위의 작은 줄로 */
+  var narrow = narrowSheet();
+  $('entryTitle').textContent = narrow ? '입장 번호' : className(c) + ' 입장 번호';
+  var eb = document.querySelector('#entryModal .eeyebrow');
+  if (eb) eb.textContent = narrow ? className(c) : '반 입장 번호';
   entryModal.setAttribute('data-cls', c);
   paintEntryClassBar();
 }

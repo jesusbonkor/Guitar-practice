@@ -105,6 +105,32 @@ with sync_playwright() as p:
             w['rings'] == 7 and all(o <= 0.5 for o in w['overlap']) and w['inside'] and w['square'], w)
         chk('%s · 가로 넘침 없음' % tag, w['docX'] <= 0, w['docX'])
         pg.screenshot(path=os.path.join(SHOT, 'live-%s-teacher.png' % tag))
+        # 수업 일정 수정 시트 — 210px 에서 한 화면에 들어오는지(읽기만: [닫기] 로 닫는다)
+        pg.click('#weekSchedBtn')
+        pg.wait_for_selector('#schedModal:not([hidden])', timeout=8000)
+        pg.wait_for_timeout(350)
+        if vw == 210:
+            pg.evaluate(BUMPX); pg.wait_for_timeout(150)
+        s = pg.evaluate("""() => {
+          const sh = document.querySelector('#schedModal .esheet'), r = sh.getBoundingClientRect();
+          const chips = Array.from(document.querySelectorAll('#schedDays .dchip'));
+          const btns = Array.from(sh.querySelectorAll('.ebtn')).map(b => { const q = b.getBoundingClientRect();
+            return {t: b.textContent, inside: q.top >= r.top - 1 && q.bottom <= r.bottom + 1}; });
+          return {scroll: sh.scrollHeight - sh.clientHeight, h: Math.round(r.height),
+                  bottom: Math.round(r.bottom), vh: innerHeight, btns: btns, title: sh.querySelector('h2').innerText,
+                  chipCut: chips.filter(c => c.scrollWidth > c.clientWidth + 1 || c.scrollHeight > c.clientHeight + 1).length,
+                  chipBox: chips.length ? [Math.round(chips[0].getBoundingClientRect().width),
+                                          Math.round(chips[0].getBoundingClientRect().height)] : null,
+                  tinW: Array.from(sh.querySelectorAll('.tin')).map(i => Math.round(i.getBoundingClientRect().width)),
+                  docX: document.documentElement.scrollWidth - document.documentElement.clientWidth};
+        }""")
+        chk('%s · 일정 시트 · 한 화면·단추 창 안·요일 칸 글자 안 잘림' % tag,
+            s['scroll'] <= 0 and s['bottom'] <= s['vh'] + 1 and all(b['inside'] for b in s['btns'])
+            and s['chipCut'] == 0 and s['docX'] <= 0 and min(s['tinW']) >= 90, s)
+        pg.locator('#schedModal .esheet').screenshot(path=os.path.join(SHOT, 'live-%s-sched-sheet.png' % tag))
+        pg.screenshot(path=os.path.join(SHOT, 'live-%s-sched.png' % tag))
+        pg.click('#schedCancel'); pg.wait_for_timeout(200)
+        chk('%s · 일정 시트 닫힘(기록 무변경)' % tag, not pg.locator('#schedModal').is_visible(), '')
         # 내보내기 확인 창(읽기만: [취소] 로 닫는다)
         pg.click('#roster .card[data-i="0"] .phone-reset')
         pg.wait_for_selector('#expModal:not([hidden])', timeout=8000)
