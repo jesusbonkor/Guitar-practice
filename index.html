@@ -473,6 +473,22 @@
     text-decoration:underline;text-underline-offset:2px;
     overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
   }
+  /* 유튜브 링크는 눌러 나가지 않고 이 자리에서 바로 본다 */
+  .demo-yt{margin-top:9px;min-width:0}
+  .demo-yt-title{
+    margin:0 0 6px;font-size:11.5px;font-weight:800;line-height:1.4;color:var(--ink-2);
+    word-break:keep-all;overflow-wrap:break-word;
+  }
+  .demo-yt-wrap{
+    width:100%;max-width:100%;aspect-ratio:16 / 9;overflow:hidden;
+    border-radius:11px;border:1.5px solid var(--rule-2);background:#000;
+  }
+  .demo-yt-frame{display:block;width:100%;height:100%;border:0}
+  .demo-yt .demo-ext-link{
+    margin-top:6px;font-size:10.5px;font-weight:700;color:var(--ink-3);
+    text-align:center;line-height:1.4;white-space:normal;overflow:visible;text-overflow:clip;
+    word-break:keep-all;overflow-wrap:break-word;
+  }
   .demo-ext{
     flex:none;min-height:30px;margin-right:-2px;padding:0 2px;
     font-size:11px;font-weight:700;color:var(--ink-3);
@@ -4159,6 +4175,76 @@ var DEMO_MAX_FILES = 10;        /* 반별 자료(PDF·사진)는 10개까지 */
 function demoGet(k){ var v = store.get(clsPrefix() + k); return v === null ? '' : String(v).trim(); }
 function isHttp(u){ return /^https?:\/\//i.test(u); }
 
+/* 유튜브 주소 → {id, start} · 유튜브가 아니면 null
+   youtu.be/ID · youtube.com/watch?v=ID · /shorts/ID · /embed/ID · /live/ID · /v/ID
+   시작 시간: ?t=30 · ?t=1m30s · ?start=30 · &time_continue=30 */
+function ytParse(input){
+  var s = String(input || '').trim();
+  if (!s) return null;
+  var m = s.match(/^(?:https?:)?\/\/(?:[a-z0-9-]+\.)*(youtu\.be|youtube\.com|youtube-nocookie\.com)\/([^\s]*)$/i)
+       || s.match(/^(?:[a-z0-9-]+\.)*(youtu\.be|youtube\.com|youtube-nocookie\.com)\/([^\s]*)$/i);
+  if (!m) return null;
+  var host = m[1].toLowerCase(), rest = m[2], id = '';
+  if (host === 'youtu.be'){
+    id = rest.split(/[\/?#]/)[0];
+  } else {
+    var w = rest.match(/^watch(?:\?(.*))?$/i);
+    if (w){
+      var v = String(w[1] || '').match(/(?:^|&)v=([A-Za-z0-9_-]{11})(?:&|$)/);
+      if (v) id = v[1];
+    } else {
+      var p = rest.match(/^(?:shorts|embed|live|v)\/([A-Za-z0-9_-]{11})(?:[\/?#]|$)/i);
+      if (p) id = p[1];
+    }
+  }
+  if (!/^[A-Za-z0-9_-]{11}$/.test(id)) return null;
+  return { id: id, start: ytStart(s) };
+}
+
+function ytStart(s){
+  var m = String(s || '').match(/[?&#](?:t|start|time_continue)=([0-9][0-9hms]*)/i);
+  if (!m) return 0;
+  var v = m[1].toLowerCase(), sec = 0, one;
+  if (!/[hms]/.test(v)){
+    sec = parseInt(v, 10);
+  } else {
+    one = v.match(/([0-9]+)h/); if (one) sec += parseInt(one[1], 10) * 3600;
+    one = v.match(/([0-9]+)m/); if (one) sec += parseInt(one[1], 10) * 60;
+    one = v.match(/([0-9]+)s/); if (one) sec += parseInt(one[1], 10);
+  }
+  if (!isFinite(sec) || sec <= 0) return 0;
+  return Math.min(sec, 86399);
+}
+
+/* 유튜브 링크는 화면 안에서 바로 본다 — 제목 · 16:9 플레이어 · 「유튜브에서 열기」
+   (임베드를 막아 둔 영상도 있으니 작은 보조 링크를 플레이어 바로 아래에 둔다) */
+function demoYtBox(url, title){
+  var yt = ytParse(url);
+  if (!yt) return null;
+  var box = el('div', 'demo-yt');
+  if (title) box.appendChild(el('p', 'demo-yt-title', title));
+  var wrap = el('div', 'demo-yt-wrap');
+  var fr = document.createElement('iframe');
+  fr.className = 'demo-yt-frame';
+  fr.src = 'https://www.youtube.com/embed/' + yt.id + '?rel=0&playsinline=1'
+         + (yt.start ? '&start=' + yt.start : '');
+  fr.setAttribute('title', title || '유튜브 영상');
+  fr.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share');
+  fr.setAttribute('allowfullscreen', '');
+  fr.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+  fr.setAttribute('loading', 'lazy');
+  wrap.appendChild(fr);
+  box.appendChild(wrap);
+  var open = document.createElement('a');
+  open.className = 'demo-ext-link demo-yt-open';
+  open.href = url;
+  open.target = '_blank';
+  open.rel = 'noopener';
+  open.textContent = '↗ ' + (title || '유튜브') + ' · 유튜브에서 열기';
+  box.appendChild(open);
+  return box;
+}
+
 /* 도구 단추 이름: 여닫는 동안에는 「닫기」 */
 function extLabel(btn, open, full){
   btn.textContent = open ? '닫기' : full;
@@ -4297,13 +4383,18 @@ function paintDemo(isTap){
   var filesBox = demoFilesBox(fileList);
   if (filesBox) demoBody.appendChild(filesBox);
   if (isHttp(savedUrl)){
-    var a = document.createElement('a');
-    a.className = 'demo-ext-link';
-    a.href = savedUrl;
-    a.target = '_blank';
-    a.rel = 'noopener';
-    a.textContent = '↗ ' + (savedTitle || '외부 링크 열기');
-    demoBody.appendChild(a);
+    var ytBox = demoYtBox(savedUrl, savedTitle);
+    if (ytBox){
+      demoBody.appendChild(ytBox);
+    } else {
+      var a = document.createElement('a');
+      a.className = 'demo-ext-link';
+      a.href = savedUrl;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.textContent = '↗ ' + (savedTitle || '외부 링크 열기');
+      demoBody.appendChild(a);
+    }
   }
   if (demoVidBtn){
     extLabel(demoVidBtn, videoFormOpen, '🎬 영상 올리기');
