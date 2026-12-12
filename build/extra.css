@@ -634,3 +634,160 @@
   .qa-hint{margin:5px 0 0;font-size:10.5px;font-weight:600;line-height:1.45;color:var(--ink-3);word-break:keep-all}
   .qa-ans{margin-top:8px;padding-top:8px;border-top:1px dashed var(--rule-2)}
   .qa-ans .qa-text{color:var(--ink-2)}
+
+
+  /* ───────── 내보내기 확인 창 (토스트 대신 묻고 [취소]·[내보내기]) ─────────
+     좁은 화면·큰 글자에서도 질문과 두 단추가 한눈에 들어오게
+     — 글은 어절 단위로만 꺾고, 260px 이하에서는 두 단추를 위아래로 쌓는다 */
+  .esheet.compact{max-width:400px}
+  .esheet.compact .ehead{gap:8px}
+  .exp-q{
+    margin:11px 0 0;font-size:15px;font-weight:800;line-height:1.42;color:var(--ink);
+    word-break:keep-all;overflow-wrap:anywhere;
+  }
+  .exp-note{
+    margin:5px 0 0;font-size:12px;font-weight:700;line-height:1.5;color:var(--stamp);
+    word-break:keep-all;overflow-wrap:anywhere;
+  }
+  .ebtns.confirm{grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin-top:14px}
+  .ebtns.confirm .ebtn{white-space:nowrap;word-break:keep-all;overflow:hidden}
+  .ebtn.danger{border-color:var(--stamp);background:var(--stamp);color:var(--card)}
+  .ebtn.danger:disabled{opacity:.62}
+  @media (max-width:300px){
+    .esheet.compact{padding-left:13px;padding-right:13px}
+    .esheet.compact h2{font-size:19px}
+    .exp-q{font-size:14px}
+    .exp-note{font-size:11.5px}
+  }
+  /* 260px 이하(글자 확대한 삼성 브라우저): 글자를 줄이고, 두 단추는 한 칸씩
+     「내보내기」가 위·「취소」가 아래 — 스크롤해도 단추는 창 아래에 붙어 있다 */
+  @media (max-width:260px){
+    .esheet.compact{padding:6px 12px calc(10px + env(safe-area-inset-bottom))}
+    .esheet.compact .grab{margin:0 auto 6px}
+    .esheet.compact .ehead{align-items:center}
+    .esheet.compact .eeyebrow{font-size:9.5px;letter-spacing:.1em}
+    .esheet.compact h2{font-size:16px;margin-top:1px;line-height:1.24}
+    .esheet.compact .ex{width:34px;height:34px;font-size:13px}
+    .exp-q{margin-top:8px;font-size:13px;line-height:1.35}
+    .exp-note{margin-top:3px;font-size:10.5px;line-height:1.4}
+    .ebtns.confirm{
+      grid-template-columns:minmax(0,1fr);gap:7px;margin-top:10px;
+      position:sticky;bottom:0;background:var(--card);padding-top:4px;
+    }
+    .ebtns.confirm #expOk{order:1}
+    .ebtns.confirm #expCancel{order:2}
+    .ebtns.confirm .ebtn{min-height:44px;font-size:13px}
+    /* 카드의 「평가 도장 찍기」·「반 옮기기」·「내보내기」 — 210px 에서는 한 칸씩 쌓고,
+       큰 글자에서도 글자가 잘리지 않게 어절 단위 두 줄까지 허용 */
+    .tbtns{grid-template-columns:minmax(0,1fr);gap:5px}
+    .tbtns .eval-btn,.tbtns .move-btn,.tbtns .phone-reset{
+      white-space:normal;word-break:keep-all;font-size:11.5px;line-height:1.22;
+      padding:2px 5px;min-height:40px;
+    }
+  }
+
+  /* ───────── 요일 도장(월~일): 좁은 화면에서 겹치지 않게 ─────────
+     145px 안쪽 폭(210px 화면)이면 칸마다 약 20px — 글자를 조금 줄여 7칸에 맞춘다 */
+  @media (max-width:300px){
+    .days{gap:0}
+    .dow{font-size:11.5px;line-height:17px;height:17px;padding:0;letter-spacing:-.02em}
+    .dnum{font-size:9.5px;line-height:12px;height:12px}
+    .dmin{font-size:9px;line-height:12px;height:12px}
+    .stampbtn{min-height:38px}
+  }
+  @media (max-width:260px){
+    .days{gap:0;margin-top:7px}
+    .dow{font-size:10px;line-height:15px;height:15px}
+    .dnum{font-size:8.5px;line-height:11px;height:11px}
+    .dmin{font-size:8px;line-height:11px;height:11px}
+    .stampbtn{min-height:32px;margin-top:1px}
+  }
+
+  /* ───────── 주간 머리말(날짜·반 정보): 210px 에서 2~3줄로 ─────────
+     화살표를 줄여 가운데 폭을 넓히고, 날짜/반 글자는 작게 — 큰 글자 배율에서도 넘치지 않게 */
+  @media (max-width:300px){
+    .weekbar{gap:4px;margin-top:10px;padding:7px 0}
+    .wk-btn{width:30px;height:30px;font-size:18px;padding-bottom:0}
+    .wk-badge{font-size:11px;padding:0 6px;line-height:1.5}
+    .wk-range{font-size:12.5px;margin-top:2px;line-height:1.25}
+    .wk-sub{font-size:10.5px}
+  }
+  @media (max-width:260px){
+    .weekbar{gap:3px;margin-top:8px;padding:6px 0}
+    .wk-btn{width:26px;height:26px;font-size:15px;border-width:1.2px}
+    .wk-badge{font-size:9px;padding:0 5px;line-height:1.45}
+    .wk-range{font-size:10.5px;margin-top:1px;line-height:1.2}
+    .wk-sub{font-size:9px;line-height:1.25}
+    .wk-sub-row{gap:2px 4px;margin-top:0}
+    .wk-sched{min-height:26px;font-size:9px;padding:0 6px}
+    .back-today{min-height:32px;font-size:10px;margin-top:6px}
+  }
+
+  /* ───────── 오늘 연습(1·2·3번): 210px 에서도 가로 한 줄 ─────────
+     칸(1fr)에 맞춰 원이 줄어들고(min-width:0), 「1」·「번」은 세로로 쌓아 원 안에 넣는다.
+     머리줄(「오늘 연습」·「1 / 3번」)은 공간이 모자라면 아래로 접히게(flex-wrap). */
+  @media (max-width:300px){
+    .prac{padding:8px 9px 9px;margin:8px 0 2px}
+    .prac-top{flex-wrap:wrap;gap:3px 6px}
+    .prac-title{font-size:10px;gap:4px}
+    .prac-title svg{width:10px;height:10px}
+    .prac-num{font-size:10.5px;gap:2px}
+    .prac-num b{font-size:16px}
+    .prac-in{width:24px;min-height:26px;font-size:11px}
+    .prac-row{
+      display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));
+      align-items:center;gap:6px;margin-top:8px;
+    }
+    .pstamp{width:min(58px,100%);height:auto;aspect-ratio:1/1;justify-self:center;
+      flex-direction:column;gap:0;min-width:0}
+    .pstamp .no{font-size:14px}
+    .pstamp .bn{font-size:8px;margin-top:1px;line-height:1}
+    .prac-hint{margin-top:6px;font-size:10px}
+  }
+  @media (max-width:260px){
+    .prac{padding:7px 8px 8px}
+    .prac-num b{font-size:14px}
+    .prac-in{width:21px;min-height:22px;font-size:10px}
+    .pstamp .no{font-size:11px}
+    .pstamp .bn{font-size:6.5px;margin-top:0}
+  }
+
+  /* ───────── 녹음 줄: 「아직 녹음이 없어요 …」가 좁은 칸에 끼어 3줄로 꺾이지 않게 ─────────
+     단추는 그대로 두고 안내 문장은 다음 줄에 폭 전체로 */
+  .rec-hint{font:inherit;color:inherit}
+  @media (max-width:300px){
+    .rec-line{flex-wrap:wrap;gap:6px}
+    .rec-btn{height:40px;padding:0 11px;font-size:12px}
+    .rec-note{flex:1 1 100%;font-size:11px;line-height:1.35}
+    .rec-hint{display:none}
+    .rec{margin-top:9px;padding-top:8px}
+  }
+
+  /* ───────── 맨 위 제목 줄: 210px 에서 화면을 다 먹지 않게 ─────────
+     큰 글자 배율(1.9배)에서도 제목이 2줄·도장 40px 안에 들어오게 줄인다 */
+  @media (max-width:300px){
+    .title-row{gap:8px}
+    .eyebrow{font-size:10px;letter-spacing:.1em}
+    h1{font-size:18px}
+    .seal{width:48px;height:48px;font-size:9px}
+    .who{margin-top:7px;font-size:11.5px;gap:6px}
+    .who-name{font-size:12.5px}
+    .who-btn{min-height:30px;font-size:11px;padding:0 10px}
+    .vtab{font-size:11.5px;min-height:36px}
+  }
+  @media (max-width:260px){
+    .title-row{gap:6px}
+    .eyebrow{font-size:9px;letter-spacing:.08em}
+    h1{font-size:15px;margin-top:2px}
+    .seal{width:40px;height:40px;font-size:7px;border-width:1.5px}
+    .seal::before{inset:2px}
+    .who{margin-top:5px;font-size:10px;gap:4px}
+    .who-name{font-size:11px}
+    .who-btn{min-height:26px;font-size:9.5px;padding:0 8px}
+    .viewtabs{margin:7px 0 2px;padding:3px}
+    .vtab{font-size:10px;min-height:32px}
+    .classbar{margin-top:8px;gap:4px}
+    .cls-chip{min-height:40px}
+    .cl-name{font-size:11.5px}
+    .cl-num{font-size:9.5px}
+  }

@@ -397,6 +397,17 @@ function schedLine(c){
   var sc = schedOf(c), d = schedDaysText(sc.days);
   return (d ? d + ' ' : '') + schedTimeText(sc);
 }
+/* 좁은 화면(210px)용 — '월 오후 6:00–7:30' */
+function schedDaysTextShort(days){
+  if (!days || !days.length) return '';
+  var names = [];
+  for (var i = 0; i < days.length; i++) names.push(DAYS_NAME[days[i]]);
+  return names.join('·');
+}
+function schedLineShort(c){
+  var sc = schedOf(c), d = schedDaysTextShort(sc.days);
+  return (d ? d + ' ' : '') + schedTimeText(sc);
+}
 
 /* ═══════════════ 반별 입장 번호 (c:{반}:entry:pin) ═══════════════
    학생이 반을 열 때 넣는 4자리 번호. 반마다 따로 있고 선생님 모드에서 바꾼다.

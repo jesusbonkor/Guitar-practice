@@ -231,6 +231,56 @@ CARDGEO = r"""() => {
   };
 }"""
 
+# ── 내보내기 확인 창 계측 ──────────────────────────────────
+EXPGEO = r"""() => {
+  const sh = document.querySelector('#expModal .esheet');
+  const R = e => e.getBoundingClientRect();
+  const s = R(sh);
+  const btns = Array.from(document.querySelectorAll('#expModal .ebtn')).map(b => {
+    const r = R(b);
+    return {t: b.textContent.trim(), l: Math.round(r.left), r: Math.round(r.right),
+            top: Math.round(r.top), bot: Math.round(r.bottom),
+            cut: b.scrollWidth > b.clientWidth + 1 || b.scrollHeight > b.clientHeight + 1,
+            inside: r.left >= s.left - 0.5 && r.right <= s.right + 0.5
+                    && r.top >= s.top - 0.5 && r.bottom <= s.bottom + 0.5};
+  });
+  return {sheet: [Math.round(s.left), Math.round(s.right)], top: Math.round(s.top),
+          bottom: Math.round(s.bottom), vw: innerWidth, vh: innerHeight,
+          scroll: sh.scrollHeight - sh.clientHeight, btns,
+          sameRow: btns.length === 2 ? Math.abs(btns[0].top - btns[1].top) <= 1 : false,
+          text: sh.innerText};
+}"""
+
+# ── 요일 도장 7칸 계측(카드 밖으로 나가는지· 겹치는지) ────────────────
+DAYSGEO = r"""() => {
+  const c = document.querySelector('#roster .card[data-i="0"]');
+  const R = e => e.getBoundingClientRect();
+  const card = R(c), days = c.querySelector('.days');
+  const rings = Array.from(c.querySelectorAll('.ring')).map(e => R(e));
+  const btns = Array.from(c.querySelectorAll('.stampbtn')).map(e => R(e));
+  const leak = [];
+  c.querySelectorAll('.days *').forEach(e => {
+    const r = R(e);
+    if (!r.width) return;
+    if (r.right > card.right - 1.5 || r.left < card.left + 1.5)
+      leak.push((e.className || e.tagName) + ' ' + Math.round(r.left) + '..' + Math.round(r.right) +
+                ' card ' + Math.round(card.left) + '..' + Math.round(card.right));
+    if (r.bottom > card.bottom + 0.5) leak.push('아래로 넘침:' + (e.className || e.tagName));
+  });
+  return {
+    n: rings.length,
+    card: [Math.round(card.left), Math.round(card.right), Math.round(card.width)],
+    daysOver: days.scrollWidth - days.clientWidth,
+    overlaps: btns.slice(1).map((b, k) => Math.round(btns[k].right - b.left)),
+    ringW: rings.map(r => Math.round(r.width * 10) / 10),
+    ringH: rings.map(r => Math.round(r.height * 10) / 10),
+    square: rings.every(r => Math.abs(r.width - r.height) <= 0.6),
+    inside: rings.every(r => r.left >= card.left && r.right <= card.right),
+    leak: leak.slice(0, 6),
+    docX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  };
+}"""
+
 with sync_playwright() as p:
     br = p.chromium.launch()
 
@@ -310,19 +360,53 @@ with sync_playwright() as p:
                 pg.locator('#roster .card[data-i="0"]').screenshot(
                     path=os.path.join(SHOTS, 'teacher-card0-%dx%d%s.png' % (vw, vh, '-big' if big else '')))
 
-            # 내보내기: 두 번 눌러 확인 — 확인 문구도 단추 안에 들어온다
-            pg.click('#roster .card[data-i="0"] .phone-reset'); pg.wait_for_timeout(300); font(pg, big)
-            arm = pg.inner_text('#roster .card[data-i="0"] .phone-reset')
-            chk('%s 선생님 카드 · 「내보내기」 한 번 → 확인 문구' % tag, arm == '정말요?', arm)
-            chk('%s 선생님 카드 · 확인 문구가 단추 안에 들어옴(넘침 없음)' % tag,
-                pg.evaluate("() => { const b = document.querySelector('#roster .card[data-i=\"0\"] .phone-reset');"
-                            " return b.scrollWidth <= b.clientWidth + 1 && b.scrollHeight <= b.clientHeight + 1; }"), arm)
-            scan(pg, tag + ' 내보내기 확인')
+            # ── 2-2) 요일 도장(월~일) 7칸: 겹치지 않고 카드 안에 들어오는지
+            dg = pg.evaluate(DAYSGEO)
+            chk('%s 선생님 카드 · 요일 도장 7개' % tag, dg['n'] == 7, dg['n'])
+            chk('%s 선생님 카드 · 도장 동그라미가 서로 겹치지 않음' % tag,
+                all(o <= 0.5 for o in dg['overlaps']), dg['overlaps'])
+            chk('%s 선생님 카드 · 도장 동그라미가 카드 안에 들어옴' % tag, dg['inside'] is True, dg['ringW'])
+            chk('%s 선생님 카드 · 도장 동그라미가 찌그러지지 않음(정원)' % tag, dg['square'] is True,
+                (dg['ringW'], dg['ringH']))
+            chk('%s 선생님 카드 · 도장·요일 글자가 카드 밖으로 안 나감' % tag,
+                not dg['leak'] and dg['daysOver'] <= 0, (dg['leak'], dg['daysOver']))
+            if vw == 320 and not big:
+                pg.locator('#roster .card[data-i="0"] .days').screenshot(
+                    path=os.path.join(SHOTS, 'teacher-card0-days-%dx%d.png' % (vw, vh)))
+
+            # 내보내기: 토스트가 아니라 확인 창(취소·내보내기)으로 묻는다
+            pg.click('#roster .card[data-i="0"] .phone-reset')
+            pg.wait_for_selector('#expModal:not([hidden])', timeout=5000)
+            pg.wait_for_timeout(300); font(pg, big)
+            chk('%s 선생님 카드 · 「내보내기」 → 확인 창 열림' % tag, pg.locator('#expModal').is_visible())
+            chk('%s 선생님 카드 · 확인 창에 취소·내보내기 두 단추' % tag,
+                pg.inner_text('#expCancel') == '취소' and pg.inner_text('#expOk') == '내보내기',
+                (pg.inner_text('#expCancel'), pg.inner_text('#expOk')))
+            chk('%s 선생님 카드 · 확인 창에 질문·안내 문구' % tag,
+                '반 명단에서 내보낼까요' in pg.inner_text('#expQ')
+                and '연습 기록도 함께 지워집니다' in pg.inner_text('#expNote'), pg.inner_text('#expModal'))
+            chk('%s 선생님 카드 · 단추가 「정말요?」로 바뀌지 않고 토스트도 안 뜨다' % tag,
+                pg.inner_text('#roster .card[data-i="0"] .phone-reset') == '내보내기'
+                and pg.locator('#toast').is_hidden(),
+                (pg.inner_text('#roster .card[data-i="0"] .phone-reset'), pg.locator('#toast').is_hidden()))
+            eg = pg.evaluate(EXPGEO)
+            chk('%s 확인 창 · 두 단추가 창 안에 들어옴·글자 잘림 없음' % tag,
+                len(eg['btns']) == 2 and all(b['inside'] and not b['cut'] for b in eg['btns']), eg['btns'])
+            chk('%s 확인 창 · 스크롤 없이 한눈에 들어옴' % tag, eg['scroll'] <= 0, eg['scroll'])
+            chk('%s 확인 창 · 창이 화면 안에 있음' % tag,
+                eg['top'] >= -1 and eg['bottom'] <= eg['vh'] + 1, (eg['top'], eg['bottom'], eg['vh']))
+            chk('%s 확인 창 · 좁은 210px 에서는 두 단추를 위아래로' % tag,
+                (eg['sameRow'] is True) if vw > 260 else (eg['sameRow'] is False), eg['btns'])
+            scan(pg, tag + ' 내보내기 확인 창')
             if vw == 320 and big:
-                pg.locator('#roster .card[data-i="0"] .tbtns').screenshot(
-                    path=os.path.join(SHOTS, 'teacher-export-armed-320x640-big.png'))
-            pg.wait_for_timeout(4300); font(pg, big)
-            chk('%s 선생님 카드 · 잠시 뒤 「내보내기」로 돌아옴' % tag,
+                pg.locator('#expModal .esheet').screenshot(
+                    path=os.path.join(SHOTS, 'teacher-export-confirm-320x640-big.png'))
+            pg.click('#expCancel'); pg.wait_for_timeout(300); font(pg, big)
+            chk('%s 확인 창 · [취소] 를 누르면 닫히고 기록은 그대로' % tag,
+                not pg.locator('#expModal').is_visible() and kv.value('c:A:stu:0:name') == '김하늘'
+                and pg.inner_text('#roster .card[data-i="0"] .phone-reset') == '내보내기',
+                kv.value('c:A:stu:0:name'))
+            chk('%s 선생님 카드 · 확인 창을 닫은 뒤에도 단추 이름 「내보내기」' % tag,
                 pg.inner_text('#roster .card[data-i="0"] .phone-reset') == '내보내기',
                 pg.inner_text('#roster .card[data-i="0"] .phone-reset'))
 

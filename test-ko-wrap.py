@@ -267,16 +267,34 @@ with sync_playwright() as p:
             sh = pg.inner_text('.shared-note span')
             chk('%s 공유 안내 문장 온전' % tag, '친구들 도장이 함께 보입니다' in sh and '서로 격려해 주세요' in sh, sh)
             chk('%s 「퇴학」이라는 말이 화면에 없음' % tag, '퇴학' not in pg.inner_text('body'))
-            pg.click('.card .phone-reset'); pg.wait_for_timeout(250)
-            arm = pg.inner_text('.card .phone-reset')
-            chk('%s 내보내기 확인 문구 보임' % tag, arm == '정말요?', arm)
-            tmsg = pg.inner_text('#toast')
-            chk('%s 내보내기 확인 안내(반 명단에서 내보낼까요 · 연습 기록도 지워집니다)' % tag,
-                '반 명단에서 내보낼까요' in tmsg and '연습 기록도 함께 지워집니다' in tmsg, tmsg)
-            scan(pg, tag + ' 내보내기 확인')
-            pg.wait_for_timeout(4200)          # 4초 뒤 원래대로
-            chk('%s 내보내기 확인 → 원래 문구로 돌아옴' % tag, pg.inner_text('.card .phone-reset') == '내보내기',
-                pg.inner_text('.card .phone-reset'))
+            pg.click('.card .phone-reset')
+            pg.wait_for_selector('#expModal:not([hidden])', timeout=5000); pg.wait_for_timeout(300)
+            chk('%s 내보내기 확인 창이 열림(단추는 「내보내기」 그대로)' % tag,
+                pg.locator('#expModal').is_visible()
+                and pg.inner_text('.card .phone-reset') == '내보내기', pg.inner_text('.card .phone-reset'))
+            chk('%s 내보내기 확인 창 질문·안내 문구' % tag,
+                '반 명단에서 내보낼까요' in pg.inner_text('#expQ')
+                and '연습 기록도 함께 지워집니다' in pg.inner_text('#expNote'), pg.inner_text('#expModal'))
+            chk('%s 내보내기 확인 창에 [취소]·[내보내기]' % tag,
+                pg.inner_text('#expCancel') == '취소' and pg.inner_text('#expOk') == '내보내기')
+            scan(pg, tag + ' 내보내기 확인 창')
+            ex = pg.evaluate("""() => {
+                const sh = document.querySelector('#expModal .esheet'), r = sh.getBoundingClientRect();
+                const bs = Array.from(document.querySelectorAll('#expModal .ebtn')).map(b => {
+                  const q = b.getBoundingClientRect();
+                  return {t: b.textContent, inside: q.left >= r.left - 0.5 && q.right <= r.right + 0.5
+                            && q.top >= r.top - 0.5 && q.bottom <= r.bottom + 0.5,
+                          cut: b.scrollWidth > b.clientWidth + 1 || b.scrollHeight > b.clientHeight + 1};
+                });
+                return {btns: bs, scroll: sh.scrollHeight - sh.clientHeight};
+            }""")
+            chk('%s 내보내기 확인 창 · 두 단추가 창 안·글자 안 잘림' % tag,
+                len(ex['btns']) == 2 and all(b['inside'] and not b['cut'] for b in ex['btns']), ex['btns'])
+            chk('%s 내보내기 확인 창 · 스크롤 없이 한눈에' % tag, ex['scroll'] <= 0, ex['scroll'])
+            pg.click('#expCancel'); pg.wait_for_timeout(300)
+            chk('%s 내보내기 확인 창 [취소] → 닫히고 기록 그대로' % tag,
+                not pg.locator('#expModal').is_visible() and kv.value('c:A:stu:0:name') == '김하늘',
+                kv.value('c:A:stu:0:name'))
             pg.evaluate("""() => {
                 const t = document.getElementById('toast');
                 t.textContent = '캘린더 파일을 내려받았어요! 파일을 열어 ‘추가’를 누르시면 매일 12시·6시 알림이 등록됩니다.';

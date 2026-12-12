@@ -70,11 +70,12 @@ def run(w, h, fac, clicks, name, teacher=True, seed=None):
         print(name, bad)
         br.close()
 
+# 올린 영상이 있으면 처음부터 펼쳐 보이므로, '접힌' 상태는 한 번 눌러 만든다
 for (w, h) in ((210, 460), (390, 844)):
-    run(w, h, 1.0, [], 'state-%dx%d-closed' % (w, h))
-    run(w, h, 1.0, ['.demo-play'], 'state-%dx%d-open' % (w, h))
+    run(w, h, 1.0, ['.demo-play'], 'state-%dx%d-closed' % (w, h))
+    run(w, h, 1.0, [], 'state-%dx%d-open' % (w, h))
     run(w, h, 1.0, ['#demoVid'], 'state-%dx%d-videoform' % (w, h))
     run(w, h, 1.0, ['#demoFileBtn'], 'state-%dx%d-fileform' % (w, h))
-run(360, 740, 1.45, [], 'state-360x740-1.45-closed')
+run(360, 740, 1.45, ['.demo-play'], 'state-360x740-1.45-closed')
 run(360, 740, 1.45, ['#demoVid'], 'state-360x740-1.45-videoform')
 run(390, 844, 1.0, [], 'state-390-student', teacher=False)

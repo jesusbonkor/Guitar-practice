@@ -466,6 +466,8 @@ var videoDelArmed = false;
 var videoDelTimer = null;
 var lbState = null;
 var videoOpen = false;
+/* 올린 영상이 있는데 사용자가 직접 접었는지 — 그 반에 머무는 동안만 기억한다(반을 바꾸면 다시 펼친다) */
+var videoOwnCollapsed = false;
 var demoVid = null;
 var demoPos = 0;
 var demoPlaying = false;
@@ -504,6 +506,8 @@ function paintDemo(isTap){
   var hasOwn = isHttp(vidUrl);
   var noVideo = !hasOwn && cls !== DEMO_DEFAULT_CLS;   /* B·C반은 올린 영상만 */
   if (noVideo) videoOpen = false;
+  /* 그 반에 올린 영상이 있으면 처음 열거나 반을 바꿨을 때부터 플레이어를 펼쳐 보여 준다(자동 재생은 안 함) */
+  else if (hasOwn && !videoOwnCollapsed) videoOpen = true;
   var metaText = hasOwn ? (vidTitle || '올린 영상') : DEMO_META;
   var fileList = demoFilesRead();
 
@@ -537,9 +541,10 @@ function paintDemo(isTap){
   chev.setAttribute('aria-hidden', 'true');
   card.appendChild(ic); card.appendChild(tx); card.appendChild(chev);
   card.addEventListener('click', function(){
-    if (videoOpen){ videoOpen = false; demoPos = 0; demoPlaying = false; paintDemo(false); }
+    if (videoOpen){ videoOpen = false; videoOwnCollapsed = true; demoPos = 0; demoPlaying = false; paintDemo(false); }
     else {
       videoOpen = true;
+      videoOwnCollapsed = false;
       paintDemo(true);
       if (demoVid){ var p0 = demoVid.play(); if (p0 && p0.catch) p0.catch(function(){}); }
     }
@@ -1056,6 +1061,7 @@ function setDemoVideo(publicUrl, title){
   if (isHttp(old) && old !== publicUrl) deleteDemoObject(old);
   videoFormOpen = false;
   videoOpen = true;
+  videoOwnCollapsed = false;
   demoPos = 0;
   paintDemo(true);
   toast('시범 연주 영상을 올렸어요.', 3200);
@@ -1067,6 +1073,7 @@ function resetDemoVideo(url){
   deleteDemoObject(url);
   videoFormOpen = false;
   videoOpen = false;
+  videoOwnCollapsed = false;
   demoPos = 0;
   paintDemo(false);
   toast('기본 영상으로 되돌렸어요.', 2800);
@@ -1156,6 +1163,7 @@ function deleteDemoVideo(){
   store.del(clsPrefix() + 'demo:videoTitle');
   if (isHttp(url)) deleteDemoObject(url);
   videoOpen = false;
+  videoOwnCollapsed = false;
   demoPos = 0;
   demoPlaying = false;
   titleEditOpen = false;

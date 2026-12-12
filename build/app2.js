@@ -156,7 +156,9 @@ function buildCard(i){
   recBtn.className = 'rec-btn';
   recBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a2.75 2.75 0 0 1 2.75 2.75v5.5a2.75 2.75 0 0 1-5.5 0v-5.5A2.75 2.75 0 0 1 12 3.5Z"/><path d="M5.8 11.2a6.2 6.2 0 0 0 12.4 0M12 17.4V21M9 21h6"/></svg><span>녹음</span>';
   recBtn.addEventListener('click', function(){ toggleRecord(i); });
-  var emptyNote = el('span', 'rec-note', '아직 녹음이 없어요 · 40초 안쪽 권장');
+  /* 210px 처럼 아주 좁은 화면에서는 「아직 녹음이 없어요」만 한 줄로 — 안내는 화면이 넓을 때만 */
+  var emptyNote = el('span', 'rec-note', '아직 녹음이 없어요');
+  emptyNote.appendChild(el('span', 'rec-hint', ' · 40초 안쪽 권장'));
   empty.appendChild(recBtn); empty.appendChild(emptyNote);
 
   var has = el('div', 'has');
@@ -594,12 +596,18 @@ function paintAll(){
 
 function paintWeekHeader(){
   var a = weekDates[0], b = weekDates[6];
+  /* 210px(삼성 브라우저 큰 글자)처럼 아주 좁은 화면: 날짜·반 정보를 짧게 적어 2~3줄에 넣는다 */
+  var tight = document.documentElement.clientWidth <= 300;
   $('weekBadge').textContent = relText();
-  $('weekRange').textContent = (a.getMonth()+1) + '월 ' + a.getDate() + '일 ~ ' + (b.getMonth()+1) + '월 ' + b.getDate() + '일';
+  $('weekRange').textContent = tight
+    ? (a.getMonth()+1) + '.' + a.getDate() + ' ~ ' + (b.getMonth()+1) + '.' + b.getDate()
+    : (a.getMonth()+1) + '월 ' + a.getDate() + '일 ~ ' + (b.getMonth()+1) + '월 ' + b.getDate() + '일';
   var yr = a.getFullYear() === b.getFullYear()
     ? a.getFullYear() + '년'
     : a.getFullYear() + '–' + b.getFullYear() + '년';
-  $('weekSub').textContent = yr + ' · ' + clsName() + ' · ' + schedLine();
+  $('weekSub').textContent = tight
+    ? clsName() + ' · ' + schedLineShort()
+    : yr + ' · ' + clsName() + ' · ' + schedLine();
   if ($('weekSchedBtn')) $('weekSchedBtn').hidden = !isTeacher();
   if ($('entryBtn')) $('entryBtn').hidden = !isTeacher();
   if ($('classMgrBtn')) $('classMgrBtn').hidden = !isTeacher();

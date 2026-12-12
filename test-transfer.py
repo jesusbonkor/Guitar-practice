@@ -363,13 +363,16 @@ with sync_playwright() as p:
         page.locator('#roster .card[data-i="0"] .eval-btn').inner_text())
     page.screenshot(path=SHOT + '/move-after-B.png')
 
-    # 내보내기: 두 번 클릭
+    # 내보내기: 확인 창(취소·내보내기)에서 한 번 더 확인
     page.click('#roster .card[data-i="0"] .phone-reset')
+    page.wait_for_selector('#expModal:not([hidden])', timeout=8000)
     page.wait_for_timeout(250)
-    armed = page.inner_text('#roster .card[data-i="0"] .phone-reset')
-    chk('1차 클릭: 정말요?', armed == '정말요?', armed)
-    page.locator('#roster .card[data-i="0"]').screenshot(path=SHOT + '/export-armed.png')
-    page.click('#roster .card[data-i="0"] .phone-reset')
+    chk('내보내기 → 확인 창(취소·내보내기)',
+        page.locator('#expModal').is_visible() and page.inner_text('#expCancel') == '취소'
+        and page.inner_text('#expOk') == '내보내기')
+    chk('확인 창 질문 문구', '반 명단에서 내보낼까요' in page.inner_text('#expQ'), page.inner_text('#expQ'))
+    page.locator('#expModal .esheet').screenshot(path=SHOT + '/export-confirm.png')
+    page.click('#expOk')
     page.wait_for_timeout(2500)
     chk('내보내기 토스트', '내보냈어요' in toast(page), toast(page))
     chk('B반에서 카드 사라짐', page.locator('#roster .card[data-i="0"]').count() == 0)

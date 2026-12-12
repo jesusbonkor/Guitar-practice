@@ -132,7 +132,19 @@ with sync_playwright() as pw:
         if fac != 1.0:
             pg.evaluate(BUMP, fac); pg.wait_for_timeout(200)
         tag = '%dx%d·%s' % (vw, vh, fac)
-        # ① 카드 닫힌 상태
+        # ⓪ 올린 영상이 있으면 처음부터 플레이어가 펼쳐진다(자동 재생은 안 함)
+        v0 = pg.evaluate("""() => {
+          const card = document.querySelector('.demo-play'), vd = document.querySelector('.demo-stage video');
+          return {open: card ? card.getAttribute('aria-expanded') : null,
+                  stage: !!document.querySelector('.demo-stage'),
+                  playing: vd ? !vd.paused : null};
+        }""")
+        chk('%s · 올린 영상은 처음부터 펼쳐 보임(자동 재생 안 함)' % tag,
+            v0['open'] == 'true' and v0['stage'] and v0['playing'] is False, v0)
+        # ① 카드 닫힌 상태 — 한 번 눌러 접는다
+        pg.click('.demo-play'); pg.wait_for_timeout(600)
+        if fac != 1.0:
+            pg.evaluate(BUMP, fac); pg.wait_for_timeout(150)
         m = pg.evaluate(MEASURE)
         chk('%s · 도구 단추 이름 한 줄·밑줄 없음' % tag,
             all(c['lines'] <= 1 and not c['clip'] and c['deco'] == 'none' for c in m['chipLines']), m['chipLines'])

@@ -746,31 +746,42 @@ function doMove(){
   }, 40);
 }
 
-/* ── 내보내기: 두 번 눌러 확인, 그 자리의 기록을 모두 지운다 ── */
+/* ── 내보내기: 확인 창(묻고 [취소]·[내보내기])에서 한 번 더 확인하고 그 자리의 기록을 모두 지운다 ── */
+var expFor = -1, expIsOpen = false, expTrigger = null, expBusy = false;
+var expModal = $('expModal'), expTitle = $('expTitle'), expOk = $('expOk'), expCancel = $('expCancel');
+
+/* 학생 카드의 「내보내기」 → 바로 지우지 않고 확인 창을 연다 */
 function resetRegistration(i){
-  if (!isTeacher() || moving) return;
+  if (!isTeacher() || moving || expIsOpen) return;
   var c = cards[i];
   if (!c) return;
-  var label = '내보내기';
-  if (!c.resetBtn._armed){
-    c.resetBtn._armed = true;
-    c.resetBtn.classList.add('warn');
-    c.resetBtn.textContent = '정말요?';
-    toast(nameOf(i) + ' 학생을 반 명단에서 내보낼까요? (연습 기록도 함께 지워집니다)', 4200);
-    clearTimeout(c.resetBtn._t);
-    c.resetBtn._t = setTimeout(function(){
-      c.resetBtn._armed = false;
-      c.resetBtn.classList.remove('warn');
-      c.resetBtn.textContent = label;
-    }, 4000);
-    return;
-  }
-  clearTimeout(c.resetBtn._t);
-  c.resetBtn._armed = false;
-  c.resetBtn.classList.remove('warn');
-  c.resetBtn.textContent = label;
+  expFor = i;
+  expTrigger = c.resetBtn;
+  expTitle.textContent = nameOf(i) + ' 학생';
+  expBusy = false;
+  expOk.disabled = false;
+  expOk.textContent = '내보내기';
+  expModal.hidden = false;
+  expIsOpen = true;
+  setTimeout(function(){ try { expCancel.focus({ preventScroll: true }); } catch(e){} }, 50);
+}
 
-  var nm = nameOf(i), p = classPrefixOf(cls);
+function closeExport(){
+  if (!expIsOpen) return;
+  expIsOpen = false;
+  expFor = -1;
+  expBusy = false;
+  expModal.hidden = true;
+  if (expTrigger && !expTrigger.hidden){ try { expTrigger.focus({ preventScroll: true }); } catch(e){} }
+  expTrigger = null;
+}
+
+function doExport(){
+  if (!expIsOpen || expBusy || expFor < 0) return;
+  var i = expFor, nm = nameOf(i), p = classPrefixOf(cls);
+  expBusy = true;
+  expOk.disabled = true;
+  expOk.textContent = '내보내는 중…';
   /* 입력 중이던 저장 예약도 멈춘다 */
   Object.keys(saveTimers).forEach(function(k){
     if (slotOfKey(p, k) === i){ clearTimeout(saveTimers[k]); delete saveTimers[k]; }
@@ -780,6 +791,9 @@ function resetRegistration(i){
     fetchClassKeys(cls, function(err, keys){
       if (err){
         moving = false;
+        expBusy = false;
+        expOk.disabled = false;
+        expOk.textContent = '내보내기';
         toast('기록을 지우지 못했어요. 잠시 뒤 다시 해 주세요.', 4400);
         return;
       }
@@ -787,6 +801,7 @@ function resetRegistration(i){
       deleteKeys(mine, function(err2){
         moving = false;
         for (var k = 0; k < mine.length; k++){ delete memStore[mine[k]]; delete kvMeta[mine[k]]; }
+        closeExport();
         if (err2){
           fullLoad().then(repaintBoard);
           toast('일부 기록을 지우지 못했어요. 새로고침해 확인해 주세요.', 5000);
@@ -1289,7 +1304,9 @@ function setClass(c){
 
 /* 반을 바꾸면 이전 반의 영상·자료 화면은 바로 닫는다 */
 function resetDemoView(){
+  if (expIsOpen) closeExport();
   videoOpen = false;
+  videoOwnCollapsed = false;
   demoPos = 0;
   demoPlaying = false;
   videoFormOpen = false;
@@ -1425,6 +1442,15 @@ function repaintAfterSync(){
 
 /* 이벤트 단단 */
 $('changeMe').addEventListener('click', leaveToLanding);
+
+/* ── 내보내기 확인 창 ── */
+expOk.addEventListener('click', doExport);
+expCancel.addEventListener('click', closeExport);
+$('expClose').addEventListener('click', closeExport);
+expModal.addEventListener('click', function(ev){ if (ev.target === expModal) closeExport(); });
+document.addEventListener('keydown', function(ev){
+  if (ev.key === 'Escape' && !expModal.hidden){ ev.preventDefault(); closeExport(); }
+});
 
 /* ── 반 옮기기 시트 ── */
 moveOk.addEventListener('click', doMove);

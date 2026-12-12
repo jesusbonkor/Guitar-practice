@@ -77,8 +77,9 @@ with sync_playwright() as p:
 
     # 2) B반에서 내보내기
     page.click('#classBar .cls-chip[data-cls="B"]'); page.wait_for_timeout(2400)
-    page.click('#roster .card[data-i="0"] .phone-reset'); page.wait_for_timeout(300)
     page.click('#roster .card[data-i="0"] .phone-reset')
+    page.wait_for_selector('#expModal:not([hidden])', timeout=8000)
+    page.click('#expOk')
     page.wait_for_function("document.getElementById('toast').textContent.indexOf('내보냈어요') >= 0", timeout=20000)
     page.wait_for_timeout(1200)
     chk('내보내기: B반 0번 모두 삭제', one('c:B:stu:0:phone') is None and one('c:B:stu:0:name') is None)

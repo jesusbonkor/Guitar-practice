@@ -205,23 +205,28 @@
     word-break:keep-all;overflow-wrap:break-word;
   }
 
+  /* 요일 도장 7칸 — 어떤 폭에서도 동그라미가 겹치거나 카드 밖으로 나가지 않게
+     칸(1fr)에 맞춰 줄어들고(min-width:0), 넘치는 것은 칸 안에서 잘라 낸다(overflow:hidden) */
   .days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;margin-top:9px}
-  .day{display:flex;flex-direction:column;align-items:center;min-width:0}
+  .day{display:flex;flex-direction:column;align-items:center;min-width:0;overflow:hidden}
   .dow{
     font-size:12px;font-weight:800;color:var(--ink-2);line-height:19px;
-    height:19px;padding:0 5px;border-radius:4px;
+    height:19px;padding:0 3px;border-radius:4px;max-width:100%;box-sizing:border-box;
   }
   .dnum{font-size:10.5px;color:var(--ink-3);line-height:14px;height:14px;margin-top:1px;font-variant-numeric:tabular-nums}
-  .stampbtn{width:100%;min-height:46px;display:grid;place-items:center;padding:0;margin-top:2px}
+  .stampbtn{
+    width:100%;min-width:0;min-height:46px;display:flex;align-items:center;justify-content:center;
+    padding:0;margin-top:2px;overflow:hidden;
+  }
   .ring{
-    width:36px;height:36px;max-width:100%;border-radius:50%;
+    flex:none;width:min(36px,calc(100% - 3px));height:auto;aspect-ratio:1/1;border-radius:50%;
     border:1.8px solid var(--rule-2);background:var(--card-2);
     display:grid;place-items:center;position:relative;
     transition:transform .14s ease, background-color .14s, border-color .14s;
   }
   .ring::after{
-    content:"";width:15px;height:8px;margin-top:-3px;
-    border-left:2.6px solid transparent;border-bottom:2.6px solid transparent;
+    content:"";width:44%;height:23%;margin-top:-9%;
+    border-left:2.2px solid transparent;border-bottom:2.2px solid transparent;
     transform:rotate(-45deg);border-radius:1px;
   }
   .stampbtn.on .ring{
@@ -231,7 +236,7 @@
   }
   .stampbtn.on .ring::after{border-left-color:var(--stamp);border-bottom-color:var(--stamp)}
   .stampbtn.on .ring::before{
-    content:"";position:absolute;inset:-4px;border-radius:50%;
+    content:"";position:absolute;inset:-8%;border-radius:50%;
     border:1.2px solid var(--stamp);opacity:.42;
   }
   @keyframes press{
@@ -586,7 +591,8 @@
   .grab{width:38px;height:4px;border-radius:2px;background:var(--rule-2);margin:2px auto 10px}
   .ehead{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
   .eeyebrow{font-size:11px;font-weight:800;letter-spacing:.16em;color:var(--ink-3)}
-  .esheet h2{font-family:var(--f-title);font-size:21px;font-weight:700;margin-top:3px;line-height:1.2}
+  .esheet h2{font-family:var(--f-title);font-size:21px;font-weight:700;margin-top:3px;line-height:1.2;
+    word-break:keep-all;overflow-wrap:anywhere}
   .esub{font-size:12px;color:var(--ink-3);margin-top:2px}
   .ex{
     flex:none;width:40px;height:40px;border-radius:50%;border:1px solid var(--rule-2);
