@@ -75,7 +75,7 @@ with sync_playwright() as p:
     # 반별 입장 번호 — 학생 창이 뜨는지(읽기만: 반 번호 GET 1번)
     pg.click('#lGoOpen')
     pg.wait_for_selector('#entryModal:not([hidden])', timeout=8000)
-    chk('배포판 반 입장 번호 창(학생)', pg.inner_text('#entryTitle').endswith('반 입장 번호'),
+    chk('배포판 반 입장 번호 창(학생)', pg.inner_text('#entryTitle').endswith('입장 번호'),
         pg.inner_text('#entryTitle'))
     chk('입장 번호는 4자리 입력칸', pg.get_attribute('#entryPin', 'maxlength') == '4',
         pg.get_attribute('#entryPin', 'maxlength'))

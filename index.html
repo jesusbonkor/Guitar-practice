@@ -1374,7 +1374,11 @@
     .wk-btn{width:30px;height:30px;font-size:18px;padding-bottom:0}
     .wk-badge{font-size:11px;padding:0 6px;line-height:1.5}
     .wk-range{font-size:12.5px;margin-top:2px;line-height:1.25}
-    .wk-sub{font-size:10.5px}
+    /* 반 줄 + 「일정 수정·입장 번호·반 관리」 세 단추 — 단추를 한 줄(3칸)에 모아 세로로 쌓이지 않게 */
+    .wk-sub-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;align-items:stretch}
+    .wk-sub{grid-column:1/-1;justify-self:center;font-size:10.5px}
+    .wk-sched{min-height:26px;font-size:9.5px;padding:1px 3px;line-height:1.15;
+      white-space:normal;word-break:keep-all}
   }
   @media (max-width:260px){
     .weekbar{gap:3px;margin-top:8px;padding:6px 0}
@@ -1383,7 +1387,7 @@
     .wk-range{font-size:10.5px;margin-top:1px;line-height:1.2}
     .wk-sub{font-size:9px;line-height:1.25}
     .wk-sub-row{gap:2px 4px;margin-top:0}
-    .wk-sched{min-height:26px;font-size:9px;padding:0 6px}
+    .wk-sched{min-height:24px;font-size:8.5px;padding:1px 2px}
     .back-today{min-height:32px;font-size:10px;margin-top:6px}
   }
 
