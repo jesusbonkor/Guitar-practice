@@ -6,7 +6,7 @@ mock_supabase.MockKV 로 브라우저 안에서만 도는 가짜 저장소로 �
 
     python3 test-ko-wrap.py
 """
-import json, os, sys
+import json, os, sys, datetime
 from playwright.sync_api import sync_playwright
 from mock_supabase import MockKV
 from entry_pin_util import pass_entry, pass_entry_any
@@ -27,6 +27,20 @@ LEGACY_HW = '하루 20분 · 코드 전환 50번'
 NAMES = ['김하늘', '박서준', '이서연', '최민준', '정예린', LONG_NAME]
 
 res = []
+
+# 시험 자료(과제·평가·도장·녹음)는 2026-12-07~13 주에 놓여 있다.
+# 2026-12-14부터 옛 과제·녹음은 그 기록이 있는 주에서만 보이므로, 화면을 그 주로 맞춘다.
+FIXTURE_MON = datetime.date(2026, 12, 7)
+
+
+def goto_fixture_week(pg):
+    today = datetime.date.today()
+    mon = today - datetime.timedelta(days=today.weekday())
+    n = (FIXTURE_MON - mon).days // 7
+    sel = '#prevWeek' if n < 0 else '#nextWeek'
+    for _ in range(abs(n)):
+        pg.click(sel)
+        pg.wait_for_timeout(320)
 
 
 def chk(name, cond, detail=''):
@@ -191,6 +205,7 @@ with sync_playwright() as p:
 
             # ── 2) 선생님 주간 수첩 — 과제 줄은 적은 학생만
             open_teacher(pg)
+            goto_fixture_week(pg)
             scan(pg, tag + ' 선생님 주간')
             rows = hw_rows(pg)
             chk('%s 선생님 · 과제 적은 학생만 과제 줄 보임' % tag,

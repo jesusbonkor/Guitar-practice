@@ -16,6 +16,7 @@ mock_supabase.MockKV 로 브라우저 안에서만 도는 가짜 저장소로 �
 """
 import json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import datetime
 from playwright.sync_api import sync_playwright
 from mock_supabase import MockKV
 from entry_pin_util import pass_entry_any
@@ -119,6 +120,12 @@ DAYSGEO = r"""() => {
 }"""
 
 res = []
+
+# 주간 머리말의 짧은 날짜는 오늘 날짜(이번 주 월~일)에 따라 달라진다 — 날짜를 계산해 맞춘다
+_TODAY = datetime.date.today()
+_MON = _TODAY - datetime.timedelta(days=_TODAY.weekday())
+_SUN = _MON + datetime.timedelta(days=6)
+TIGHT_RANGE = '%d.%d ~ %d.%d' % (_MON.month, _MON.day, _SUN.month, _SUN.day)
 
 
 def chk(name, cond, detail=''):
@@ -337,7 +344,7 @@ with sync_playwright() as pw:
         if vw <= 300:
             chk('%s · 주간 머리말 높이 130px 이하' % tag, m['weekbarH'] <= 130, m['weekbarH'])
         if vw <= 300:
-            chk('%s · 좁은 화면 날짜 표기 「12.7 ~ 12.13」' % tag, m['range'].strip() == '12.7 ~ 12.13', m['range'])
+            chk('%s · 좁은 화면 날짜 표기 「%s」' % (tag, TIGHT_RANGE), m['range'].strip() == TIGHT_RANGE, m['range'])
             chk('%s · 좁은 화면 반 표기(연도·요일 생략)' % tag,
                 m['sub'].strip() == 'A반 · 월 오후 6:00–7:30', m['sub'])
         chk('%s · 오늘 연습 1·2·3번이 가로 한 줄' % tag,

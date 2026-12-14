@@ -6,7 +6,7 @@
 
     python3 test-vertical-names.py
 """
-import json, math, os, sys
+import json, math, os, sys, datetime
 from playwright.sync_api import sync_playwright
 from mock_supabase import MockKV
 from entry_pin_util import pass_entry, pass_entry_any
@@ -132,6 +132,12 @@ with sync_playwright() as p:
             # ── 2) 선생님 모드 주간 수첩
             pg.click('#lOpenBack'); pg.wait_for_timeout(150)
             open_teacher(pg)
+            # 시험 자료(평가 도장)는 2026-12-07~13 주에 놓여 있다 — 그 주로 맞춘다
+            _n_wk = (datetime.date(2026, 12, 7) -
+                     (datetime.date.today() - datetime.timedelta(days=datetime.date.today().weekday()))).days // 7
+            for _ in range(abs(_n_wk)):
+                pg.click('#prevWeek' if _n_wk < 0 else '#nextWeek')
+                pg.wait_for_timeout(320)
             rows = pg.evaluate(MEASURE)
             chk('%dx%d %s · 선생님 카드 6장' % (vw, vh, scheme), len(rows) == 6, len(rows))
             check_rows(rows, '%dx%d %s 선생님 주간' % (vw, vh, scheme))

@@ -11,7 +11,7 @@ mock_supabase.MockKV 로 브라우저 안에서만 도는 가짜 저장소로 �
 
     python3 test-narrow.py
 """
-import json, os, sys
+import json, os, sys, datetime
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 from mock_supabase import MockKV
@@ -33,6 +33,10 @@ Q = '코드 전환이 잘 안 돼요.\n어느 정도 속도로 연습하면 좋�
 A = '한 마디씩, 메트로놈 60에 맞춰 천천히 바꿔 보세요.'
 YT = 'https://www.youtube.com/watch?v=abcdefghijk'
 DRIVE = 'https://drive.google.com/file/d/xyz/view'
+# 2026-12-14부터 질문·답변은 그 주의 월요일 날짜를 붙인 주간 키에 저장된다
+WEEK = (datetime.date.today() - datetime.timedelta(days=datetime.date.today().weekday())).isoformat()
+QK = 'c:A:stu:0:q:%s' % WEEK
+AK = 'c:A:stu:0:a:%s' % WEEK
 
 res = []
 
@@ -343,8 +347,8 @@ with sync_playwright() as p:
             chk('%s 선생님 카드 · 화면 어디에도 「퇴학」 없음' % tag, cg.get('hasOldWord') is False, cg.get('hasOldWord'))
             chk('%s 선생님 카드 · 「＋ 과제 넣기」·학생별 과제 입력칸 없음' % tag,
                 cg.get('hwAdd') == 0 and cg.get('hwInput') == 0, (cg.get('hwAdd'), cg.get('hwInput')))
-            chk('%s 선생님 카드 · 예전 과제 값은 읽기 전용 글자로 보임' % tag,
-                cg.get('hwText') == LONG_HW, cg.get('hwText'))
+            chk('%s 선생님 카드 · 예전 과제 값은 이번 주에는 안 보임(첫 주 12/07 에서만)' % tag,
+                cg.get('hwText') in (None, ''), cg.get('hwText'))
             chk('%s 선생님 카드 · 전화번호가 카드 왼쪽에 가지런히' % tag,
                 cg.get('rowLeft') is not None and cg['rowLeft'] <= cg['contentLeft'] + 2
                 and cg['phoneLeft'] < cg['rowLeft'] + 70 and cg['phoneW'] > 40, cg)
@@ -373,6 +377,18 @@ with sync_playwright() as p:
             if vw == 320 and not big:
                 pg.locator('#roster .card[data-i="0"] .days').screenshot(
                     path=os.path.join(SHOTS, 'teacher-card0-days-%dx%d.png' % (vw, vh)))
+
+            # ── 2-3) 옛 무날짜 과제는 첫 주(2026-12-07) 화면에서만 읽기 전용 한 줄로 보인다
+            if vw == 320 and not big:
+                pg.click('#prevWeek'); pg.wait_for_timeout(900)
+                hwv = pg.evaluate("() => { const c = document.querySelector('#roster .card[data-i=\"0\"]');"
+                                 " const h = c.querySelector('.hw'), t = c.querySelector('.hw-text');"
+                                 " return {hidden: !!h.hidden, text: t ? t.textContent.trim() : ''}; }")
+                chk('%s · 옛 과제는 첫 주(12/07) 화면에서 읽기 전용 글자로 보임' % tag,
+                    (not hwv['hidden']) and len(hwv['text']) > 0, hwv)
+                chk('%s · 그 화면에도 과제 입력칸은 없음' % tag,
+                    pg.locator('.hw-input').count() == 0 and pg.locator('.hw-add').count() == 0)
+                pg.click('#backToday'); pg.wait_for_timeout(900)
 
             # 내보내기: 토스트가 아니라 확인 창(취소·내보내기)으로 묻는다
             pg.click('#roster .card[data-i="0"] .phone-reset')
@@ -590,7 +606,7 @@ with sync_playwright() as p:
             pg.fill('#qaIn0', Q); pg.wait_for_timeout(250); font(pg, big)
             scan(pg, tag + ' 질문 두 줄 입력')
             pg.click('#qaSave0'); pg.wait_for_timeout(600); font(pg, big)
-            chk('%s · 질문 저장 → c:A:stu:0:q' % tag, kv.value('c:A:stu:0:q') == Q, kv.value('c:A:stu:0:q'))
+            chk('%s · 질문 저장 → %s' % (tag, QK), kv.value(QK) == Q, kv.value(QK))
             chk('%s · 질문이 내 카드에 여러 줄로 보임' % tag,
                 pg.evaluate("() => { const t = document.querySelector('#roster .card[data-i=\"0\"] .qa-text'); return !!t && t.textContent === %r"
                             " && t.scrollWidth <= t.clientWidth + 1; }" % Q),
@@ -604,10 +620,10 @@ with sync_playwright() as p:
             chk('%s · 질문 고치기 칸에 지금 질문' % tag, pg.input_value('#qaIn0') == Q)
             pg.fill('#qaIn0', Q + ' (조금 더)')
             pg.click('#qaSave0'); pg.wait_for_timeout(500)
-            chk('%s · 질문 고치기 저장' % tag, kv.value('c:A:stu:0:q') == Q + ' (조금 더)', kv.value('c:A:stu:0:q'))
+            chk('%s · 질문 고치기 저장' % tag, kv.value(QK) == Q + ' (조금 더)', kv.value(QK))
             pg.click('#qaEdit0'); pg.wait_for_timeout(300)
             pg.fill('#qaIn0', Q); pg.click('#qaSave0'); pg.wait_for_timeout(500)
-            chk('%s · 질문 되돌리기' % tag, kv.value('c:A:stu:0:q') == Q)
+            chk('%s · 질문 되돌리기' % tag, kv.value(QK) == Q)
 
             # ── 9) 선생님: 학생 질문을 읽고 「✎ 답변하기」
             pg.click('#changeMe'); pg.wait_for_timeout(400)
@@ -623,7 +639,7 @@ with sync_playwright() as p:
             pg.fill('#qaAnsIn0', A); pg.wait_for_timeout(200); font(pg, big)
             scan(pg, tag + ' 답변 두 줄 입력')
             pg.click('#qaAnsSave0'); pg.wait_for_timeout(600); font(pg, big)
-            chk('%s · 답변 저장 → c:A:stu:0:a' % tag, kv.value('c:A:stu:0:a') == A, kv.value('c:A:stu:0:a'))
+            chk('%s · 답변 저장 → %s' % (tag, AK), kv.value(AK) == A, kv.value(AK))
             chk('%s · 선생님 카드에 답변 표시' % tag,
                 pg.evaluate("() => { const b = document.querySelector('#roster .card[data-i=\"0\"] .qa-ans .qa-text'); return !!b && b.textContent === %r; }" % A))
             scan(pg, tag + ' 답변 있는 카드')
@@ -634,7 +650,7 @@ with sync_playwright() as p:
             chk('%s · 답변 고치기 칸에 지금 답변' % tag, pg.input_value('#qaAnsIn0') == A)
             pg.fill('#qaAnsIn0', A + ' 화이팅!')
             pg.click('#qaAnsSave0'); pg.wait_for_timeout(500)
-            chk('%s · 답변 고치기 저장' % tag, kv.value('c:A:stu:0:a') == A + ' 화이팅!', kv.value('c:A:stu:0:a'))
+            chk('%s · 답변 고치기 저장' % tag, kv.value(AK) == A + ' 화이팅!', kv.value(AK))
             pg.click('#qaAnsEdit0'); pg.wait_for_timeout(300)
             pg.fill('#qaAnsIn0', A); pg.click('#qaAnsSave0'); pg.wait_for_timeout(500)
 
@@ -655,8 +671,8 @@ with sync_playwright() as p:
             scan(pg, tag + ' 질문 지우기 확인')
             pg.click('#qaDel0'); pg.wait_for_timeout(600); font(pg, big)
             chk('%s · 질문 지우기 → q·a 모두 삭제' % tag,
-                kv.value('c:A:stu:0:q') is None and kv.value('c:A:stu:0:a') is None,
-                (kv.value('c:A:stu:0:q'), kv.value('c:A:stu:0:a')))
+                kv.value(QK) is None and kv.value(AK) is None,
+                (kv.value(QK), kv.value(AK)))
             chk('%s · 질문 지운 뒤 「💬 질문하기」 다시 보임' % tag,
                 pg.locator('.qa-ask:visible').count() == 1)
             chk('%s · 질문 지운 뒤 빈 칸 남지 않음' % tag,
