@@ -242,3 +242,14 @@
   - 배포 확인(읽기 전용, 쓰기 요청 0건·JS 오류 0): `smoke-live-readonly.py` **21/21**, `smoke-live-210.py` **25/25**, 신설 **`smoke-live-week.py` 16/16** — 운영 데이터로 A반 `12월 14일~12월 20일 · 월화수목금토일 · 14~20` / B반(금통반) `12월 11일~12월 17일 · 금토일월화수목 · 11~17` / C반(색소폰기초) `12월 10일~12월 16일 · 목금토일월화수 · 10~16`. 실물: `build/shots-week/live-week-{A,B,C}.png`.
   - 운영 DB 변경은 **1건뿐**: `c:B:sched` = `{"days":[4],"start":"18:00","end":"19:30"}`(금요일 — 목사님 승인, 금통반(금)을 금요일로 맞춤) 신규 저장. 그 밖에 `updated_at > 2026-12-14T14:20Z` 인 키는 없음(전체 139행). `c:C:sched`(목)는 이미 있던 값 그대로.
   - 참고: 이번에도 `index.html` 만 고쳤다(`build/` 조각 파일은 이미 `index.html` 과 달라 그대로 둔다). `build/shots-week/` 는 검수 스크린샷이라 `.gitignore` 에 있다.
+
+- 20차 배포: 2026-12-15 05:0x KST · `1c98547` "녹음 음질: 악기 원음을 그대로 담는다 — 통화용 가공 끄기 · 96kbps · 1MB 한도"
+  - index.html **308,344 B**, md5 `488cae76800682a284209622ab420c79` (로컬 = 배포판 `/`·`/index.html`, `curl` + md5 일치 · HTTP 200 · Pages `built`)
+  - **① 마이크 원음**: `startRec` 의 `getUserMedia({audio:true})` → `{audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false}}`. 통화용 3종 가공(에코 제거·소음 억제·자동 음량)이 악기 소리를 뭉개고 울리게 하던 것을 끈다.
+    - 제약을 모르는 브라우저가 `OverconstrainedError`·`TypeError`·`NotSupportedError` 로 거절하면 `{audio:true}` 로 **한 번 더** 시도하고, 그것도 안 되면 예전처럼 파일 고르기로 넘어간다. 마이크 권한 거부(`NotAllowedError`)는 **다시 묻지 않고** 곧바로 파일 고르기 안내로 간다(불필요한 재요청 없음).
+  - **② 비트레이트**: `audioBitsPerSecond` 32000 → **96000**. 45초 Opus ≈ 540KB.
+  - **③ 한도**: `MAX_BYTES` 500KB → **1MB** (`MAX_LABEL '1MB'`) — 96kbps 45초가 용량 제한에 걸리지 않는다. 녹음 저장과 파일 올리기가 같은 상수를 쓴다(안내 문구도 `1.1MB / 1MB` 로 나온다).
+  - 검수(모두 목 Supabase — 운영 kv_store 읽기·쓰기 0건): 신설 **`test-rec-audio.py` 37/37** — 제약 3종 false 전달 · `audioBitsPerSecond 96000` · 900KB 저장 / 1.1MB 차단(녹음·파일 올리기 모두) · 제약 거절 시 `{audio:true}` 재시도 후 저장 · 권한 거부는 1회만 요청 · **실제 크로미움 가짜 마이크 4.1초 녹음 43,242 B ≈ 85kbps**(옛 32kbps 아님), 트랙 실측 `echoCancellation/noiseSuppression/autoGainControl: false`.
+  - 기존 검수(목) 재통과: `test-week-reset.py` **91/91** · `test-entry-pin.py` **124/124** · `test-classes.py` **165/165** · `test-narrow.py` **1290/1290**.
+  - 배포 확인(읽기 전용, 쓰기 요청 0건·JS 오류 0): 신설 `smoke-live-rec.py` **11/11** — 배포판 A반 9명 카드 · 실제 마이크 제약 3종 false · 레코더 96000 · 트랙 설정 false. 실물 `build/shots-rec/live-rec-guitar.png`.
+  - `build/app1.js`·`build/app3.js` 조각에도 같은 세 줄을 넣어 두었다(조립본이 이미 `index.html` 과 달라 배포에는 쓰지 않지만, 다음에 조립할 때 이 수정이 빠지지 않게).
