@@ -29,8 +29,8 @@ function entryDefPin(id){
 var PER = 20;
 var DAYS_NAME = ['월','화','수','목','금','토','일'];
 var LEGACY_HW = '하루 20분 · 코드 전환 50번';   /* 예전 기본값으로 저장된 값은 빈 과제로 본다(DB는 건드리지 않음) */
-var MAX_BYTES = 500 * 1024;
-var MAX_LABEL = '500KB';
+var MAX_BYTES = 1024 * 1024;
+var MAX_LABEL = '1MB';
 var MAX_NOTE = 60;
 var REC_MAX_MS = 45000;
 var STAMP_GAP_MS = 3600000;

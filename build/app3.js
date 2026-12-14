@@ -42,9 +42,19 @@ function startRec(i){
   }
   var c = cards[i];
   if (!c) return;
-  navigator.mediaDevices.getUserMedia({ audio: true }).then(function(stream){
+  /* 악기 원음 그대로 담기: 통화용 음성 가공(에코 제거·소음 억제·자동 음량 조절)을 끈다.
+     제약 조건을 모르는 브라우저가 거절하면 기본 설정으로 한 번 더 시도한다. */
+  var micWant = { audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } };
+  function micRetryPlain(err){
+    var n = err && err.name;
+    return n === 'OverconstrainedError' || n === 'TypeError' || n === 'NotSupportedError';
+  }
+  navigator.mediaDevices.getUserMedia(micWant).catch(function(err){
+    if (!micRetryPlain(err)) throw err;
+    return navigator.mediaDevices.getUserMedia({ audio: true });
+  }).then(function(stream){
     var mime = pickMime();
-    var opts = { audioBitsPerSecond: 32000 };
+    var opts = { audioBitsPerSecond: 96000 };
     if (mime) opts.mimeType = mime;
     var mr = null;
     try { mr = new MediaRecorder(stream, opts); } catch(e){ try { mr = new MediaRecorder(stream); } catch(e2){ mr = null; } }

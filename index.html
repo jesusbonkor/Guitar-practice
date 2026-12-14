@@ -1977,8 +1977,8 @@ function entryDefPin(id){
 var PER = 20;
 var DAYS_NAME = ['월','화','수','목','금','토','일'];
 var LEGACY_HW = '하루 20분 · 코드 전환 50번';   /* 예전 기본값으로 저장된 값은 빈 과제로 본다(DB는 건드리지 않음) */
-var MAX_BYTES = 500 * 1024;
-var MAX_LABEL = '500KB';
+var MAX_BYTES = 1024 * 1024;
+var MAX_LABEL = '1MB';
 var MAX_NOTE = 60;
 var REC_MAX_MS = 45000;
 var STAMP_GAP_MS = 3600000;
@@ -3913,9 +3913,19 @@ function startRec(i){
   }
   var c = cards[i];
   if (!c) return;
-  navigator.mediaDevices.getUserMedia({ audio: true }).then(function(stream){
+  /* 악기 원음 그대로 담기: 통화용 음성 가공(에코 제거·소음 억제·자동 음량 조절)을 끈다.
+     제약 조건을 모르는 브라우저가 거절하면 기본 설정으로 한 번 더 시도한다. */
+  var micWant = { audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } };
+  function micRetryPlain(err){
+    var n = err && err.name;
+    return n === 'OverconstrainedError' || n === 'TypeError' || n === 'NotSupportedError';
+  }
+  navigator.mediaDevices.getUserMedia(micWant).catch(function(err){
+    if (!micRetryPlain(err)) throw err;
+    return navigator.mediaDevices.getUserMedia({ audio: true });
+  }).then(function(stream){
     var mime = pickMime();
-    var opts = { audioBitsPerSecond: 32000 };
+    var opts = { audioBitsPerSecond: 96000 };
     if (mime) opts.mimeType = mime;
     var mr = null;
     try { mr = new MediaRecorder(stream, opts); } catch(e){ try { mr = new MediaRecorder(stream); } catch(e2){ mr = null; } }
