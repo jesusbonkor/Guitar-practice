@@ -249,7 +249,8 @@
     - 제약을 모르는 브라우저가 `OverconstrainedError`·`TypeError`·`NotSupportedError` 로 거절하면 `{audio:true}` 로 **한 번 더** 시도하고, 그것도 안 되면 예전처럼 파일 고르기로 넘어간다. 마이크 권한 거부(`NotAllowedError`)는 **다시 묻지 않고** 곧바로 파일 고르기 안내로 간다(불필요한 재요청 없음).
   - **② 비트레이트**: `audioBitsPerSecond` 32000 → **96000**. 45초 Opus ≈ 540KB.
   - **③ 한도**: `MAX_BYTES` 500KB → **1MB** (`MAX_LABEL '1MB'`) — 96kbps 45초가 용량 제한에 걸리지 않는다. 녹음 저장과 파일 올리기가 같은 상수를 쓴다(안내 문구도 `1.1MB / 1MB` 로 나온다).
-  - 검수(모두 목 Supabase — 운영 kv_store 읽기·쓰기 0건): 신설 **`test-rec-audio.py` 37/37** — 제약 3종 false 전달 · `audioBitsPerSecond 96000` · 900KB 저장 / 1.1MB 차단(녹음·파일 올리기 모두) · 제약 거절 시 `{audio:true}` 재시도 후 저장 · 권한 거부는 1회만 요청 · **실제 크로미움 가짜 마이크 4.1초 녹음 43,242 B ≈ 85kbps**(옛 32kbps 아님), 트랙 실측 `echoCancellation/noiseSuppression/autoGainControl: false`.
+  - 검수(모두 목 Supabase — 운영 kv_store 읽기·쓰기 0건): 신설 **`test-rec-audio.py` 40/40**(`SLOW=1`) — 제약 3종 false 전달 · `audioBitsPerSecond 96000` · 900KB 저장 / 1.1MB 차단(녹음·파일 올리기 모두) · 제약 거절 시 `{audio:true}` 재시도 후 저장 · 권한 거부는 1회만 요청 · **실제 크로미움 가짜 마이크 4.1초 녹음 43,242 B ≈ 85kbps**(옛 32kbps 아님), 트랙 실측 `echoCancellation/noiseSuppression/autoGainControl: false`.
+    - **45초를 끝까지 채운 녹음(자동 정지) 538,897 B = 526KB ≈ 96kbps** — 옛 500KB 한도에서는 `녹음이 너무 길어요(526KB / 500KB)` 로 **버려졌을 크기**이고, 1MB 한도에서 그대로 저장된다(이번 상향의 이유).
   - 기존 검수(목) 재통과: `test-week-reset.py` **91/91** · `test-entry-pin.py` **124/124** · `test-classes.py` **165/165** · `test-narrow.py` **1290/1290**.
   - 배포 확인(읽기 전용, 쓰기 요청 0건·JS 오류 0): 신설 `smoke-live-rec.py` **11/11** — 배포판 A반 9명 카드 · 실제 마이크 제약 3종 false · 레코더 96000 · 트랙 설정 false. 실물 `build/shots-rec/live-rec-guitar.png`.
   - `build/app1.js`·`build/app3.js` 조각에도 같은 세 줄을 넣어 두었다(조립본이 이미 `index.html` 과 달라 배포에는 쓰지 않지만, 다음에 조립할 때 이 수정이 빠지지 않게).

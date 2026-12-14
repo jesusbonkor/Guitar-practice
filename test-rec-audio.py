@@ -307,6 +307,25 @@ with sync_playwright() as p:
     chk('녹음 트랙 설정(참고)', True, json.dumps(settings, ensure_ascii=False))
     cR = card(pg2, 0)
     chk('실제 녹음 저장 안내', '저장했어요' in cR['msg'], cR['msg'])
+
+    # 45초 한도(REC_MAX_MS)를 끝까지 채운 녹음 — 1MB 가 필요한 이유(약 540KB)
+    if os.environ.get('SLOW') == '1':
+        ts = time.time()
+        rec_start(pg2, 1)
+        pg2.wait_for_timeout(47000)          # 45초 자동 정지
+        pg2.wait_for_selector('#roster .card[data-i="1"] .rec-btn.recording', state='detached', timeout=15000)
+        pg2.wait_for_timeout(2500)
+        te = time.time()
+        rowL = kv2.rows.get('c:A:ameta:1:2026-12-14')
+        rawL = rowL.get('value') if isinstance(rowL, dict) else rowL
+        sizeL = json.loads(rawL).get('size') if rawL else None
+        durL = te - ts
+        kbpsL = (sizeL * 8 / 1000.0 / durL) if sizeL else 0
+        chk('45초 녹음이 1MB 안에 들어옴', bool(sizeL) and sizeL < 1024 * 1024,
+            '%s B (%.0f KB) · %.0f kbps · %.1f초' % (sizeL, (sizeL or 0) / 1024, kbpsL, durL))
+        chk('45초 녹음은 옛 500KB 한도라면 막혔을 크기', bool(sizeL) and sizeL > 500 * 1024,
+            '%s B' % sizeL)
+        chk('45초 녹음 비트레이트도 96kbps 근처', 65 <= kbpsL <= 135, '%.0f kbps' % kbpsL)
     pg2.screenshot(path=os.path.join(SHOTS, 'rec-real-390.png'))
     chk('JS 오류 없음(실제 구간)', not errs2, errs2[:3])
     ctx2.close()
