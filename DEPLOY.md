@@ -254,3 +254,14 @@
   - 기존 검수(목) 재통과: `test-week-reset.py` **91/91** · `test-entry-pin.py` **124/124** · `test-classes.py` **165/165** · `test-narrow.py` **1290/1290**.
   - 배포 확인(읽기 전용, 쓰기 요청 0건·JS 오류 0): 신설 `smoke-live-rec.py` **11/11** — 배포판 A반 9명 카드 · 실제 마이크 제약 3종 false · 레코더 96000 · 트랙 설정 false. 실물 `build/shots-rec/live-rec-guitar.png`.
   - `build/app1.js`·`build/app3.js` 조각에도 같은 세 줄을 넣어 두었다(조립본이 이미 `index.html` 과 달라 배포에는 쓰지 않지만, 다음에 조립할 때 이 수정이 빠지지 않게).
+
+- 21차 배포: 2026-12-18 22:2x KST · `016eb77` "녹음 음질: 리버브(방 울림) 꼬리·배경 잡음 제거 — 마른 소리 처리 · 재생 차단 · exact 제약"
+  - index.html **317,701 B**, md5 `a8a60c88a0c67168996c693455648f20` (로컬 = 배포판 `/`·`/index.html`, `curl` + md5 일치 · HTTP 200 · Pages `built`)
+  - **원인 진단**: 앱 코드 전체를 찾아보아도 리버브·딜레이·컨볼버·AudioContext·모니터링(녹음 중 출력) 같은 오디오 처리 코드는 없었다. 12-15 배포 뒤 저장된 최근 녹음 6건(12-16~12-18, B반)을 내려받아 확인한 결과 형식은 48kHz 모노 Opus 약 97kbps·최대 44.8초로 정상이었고 통화용 가공도 꺼져 있었다. 남아 있던 '울림(리버브)'의 실제 원인은 ① 가공을 끈 원음 마이크라 방 울림 꼬리와 배경 잡음이 그대로 담히는 것 ② Chromium 안드로이드가 echoCancellation:false 일 때 고르는 캠코더/제너럴 마이크 경로에 남는 하드웨어 AGC·잡음 억제(테일이 부풀어 울리는 것처럼 들림) ③ 녹음 시작 시 재생 중인 녹음(스피커 출력)을 멈추지 않아 새 원음 마이크로 스피커 소리가 다시 들어갈 수 있던 것.
+  - **① exact 제약**: `getUserMedia` 에 `echoCancellation/noiseSuppression/autoGainControl = {exact:false}` + `channelCount:{ideal:1}` + `sampleRate:{ideal:48000}`. Chromium 계열은 echoCancellation off 에서 가공 없는 마이크 경로를 고른다. 제약을 모르는 브라우저는 plain false → `{audio:true}` 순서로 물러난다(권한 거부는 재요청 안 함).
+  - **② 마른 소리 처리**: 마이크 → 고역통과(70Hz: 방 웅웅거림·손잡이 잡음) → 익스팬더(AudioWorklet `rec-dry`: 최근 최대보다 16dB 아래를 2.5배 더 내림 · 최대 -44dB · hold 20ms · gain release 90ms) → 모노 48kHz `MediaStreamAudioDestinationNode` → MediaRecorder 96000bps. AudioWorklet → ScriptProcessor → 원음 순 폴백. 이제 녹음 파일은 모노 48kHz(전에는 일부 기기·데스크톱에서 스테레오 2채널 44.1k 중복이었다).
+  - **③ 재생 차단**: 녹음 시작 시 재생 중인 `#player`·시범 영상을 먼저 멈추고, 녹음 중에는 재생을 막는다(`녹음 중에는 재생할 수 없어요. 녹음을 먼저 멈춰 주세요.`).
+  - 검수(모두 목 Supabase — 운영 kv_store 읽기·쓰기 0건): `test-rec-audio.py` **54/54** (`SLOW=1` **57/57**) — exact 제약·3단계 폴백·목 폴백·Web Audio 스트림(모노 48000Hz)·재생 차단·45초 538,897 B(87kbps)·**울림 실측: 꼬리 +0.45s -61.0dB · +0.55s -74.3dB · +0.65s -82.4dB · 배경 -95.9dB** (같은 입력 원본은 -41/-49/-56/-63dB) · 음 자체 레벨 -15.6dBFS 그대로.
+  - 기존 검수(목) 재통과: `test-week-reset.py` 91/91 · `test-entry-pin.py` 124/124 · `test-classes.py` 165/165 · `test-export-confirm.py` 260/260 · `test-sched.py` 72/72 · `test-narrow.py` 1290/1290 · `test-ko-wrap.py` 347/347 · `test-sheets-210.py` 48/48 · `test-vertical-names.py` 127/127 · `test-youtube-embed.py` 205/205 PASS·FAIL 0(외부 유튜브 iframe 로딩이 느려 280초에 끊김 — 이번 수정과 무관한 화면).
+  - 배포 확인(읽기 전용, 쓰기 요청 0건·JS 오류 0): `smoke-live-rec.py` **13/13** — 배포판 HTML 에 exact 제약·`rec-dry`·고역통과·96000·1MB, 실제 마이크 제약·Web Audio 모노 48000Hz 스트림·레코더 96000·운영 DB 쓰기 0. 실물 `build/shots-rec/live-rec-guitar.png`.
+  - 새로 하는 녹음부터 적용된다. 이미 저장된 녹음은 그대로 두었다(운영 DB 무변경). `build/app3.js` 조각에도 같은 수정을 넣어 두었다(조립본은 여전히 `index.html` 과 달라 배포에는 쓰지 않음).
