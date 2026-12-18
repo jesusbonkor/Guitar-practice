@@ -1,6 +1,6 @@
 
 /* ═══════════════ 녹음 (웹 마이크) ═══════════════ */
-var rec = { i: -1, mr: null, chunks: [], started: 0, timer: null, uiTimer: null, stream: null, mime: '' };
+var rec = { i: -1, mr: null, chunks: [], started: 0, timer: null, uiTimer: null, stream: null, mime: '', audio: null };
 var player = $('player');
 var filePick = $('filePick');
 var pickFor = -1;
@@ -34,6 +34,163 @@ function toggleRecord(i){
   startRec(i);
 }
 
+/* ── 녹음 소리 '마른 소리' 처리 ──
+   통화용 가공(에코 제거·소음 억제·자동 음량)을 끈 원음 마이크에는 방 울림(리버브) 꼬리와
+   배경 잡음이 그대로 담긴다. 그래서 녹음 직전에 ① 고역통과(70Hz)로 방 웅웅거림을 걷고
+   ② 익스팬더(게이트)로 최근 가장 큰 소리보다 16dB 넘게 작아진 부분(울림 꼬리·배경)을
+   빠르게 더 작게 만든다. AudioWorklet 을 쓰고, 안 되면 ScriptProcessor → 원음 순으로 물러난다. */
+var DRY_HP_HZ = 70;
+var DRY_THR_REL_DB = -16;     /* 기준(최근 가장 큰 소리)보다 이만큼 작아지면 감쇠 시작 */
+var DRY_EXPAND = 2.5;         /* 기준 아래 1dB 마다 2.5dB 더 내림 */
+var DRY_MIN_GAIN_DB = -44;    /* 최대 감쇠 */
+var DRY_HOLD_MS = 20;         /* 닫기 전에 잠깐 참음 */
+var DRY_ENV_UP_MS = 3, DRY_ENV_DN_MS = 60;
+var DRY_GAIN_UP_MS = 2, DRY_GAIN_DN_MS = 90;
+var DRY_REF_TAU_S = 6, DRY_REF_FLOOR_DB = -34, DRY_THR_ABS_DB = -56;
+var DRY_WORKLET_SRC = [
+  'class RecDryProcessor extends AudioWorkletProcessor {',
+  '  constructor(){',
+  '    super();',
+  '    var sr = sampleRate;',
+  '    this.env = 0; this.ref = 0; this.gain = 1; this.hold = 0;',
+  '    this.aEnvUp = 1 - Math.exp(-1 / (sr * 0.003));',
+  '    this.aEnvDn = 1 - Math.exp(-1 / (sr * 0.060));',
+  '    this.aRefDn = Math.exp(-1 / (sr * 6));',
+  '    this.aGainUp = 1 - Math.exp(-1 / (sr * 0.002));',
+  '    this.aGainDn = 1 - Math.exp(-1 / (sr * 0.090));',
+  '    this.holdN = Math.round(sr * 0.020);',
+  '    this.thrRel = Math.pow(10, -16 / 20);',
+  '    this.expand = 2.5;',
+  '    this.minGain = Math.pow(10, -44 / 20);',
+  '    this.refFloor = Math.pow(10, -34 / 20);',
+  '    this.thrAbs = Math.pow(10, -56 / 20);',
+  '  }',
+  '  process(inputs, outputs){',
+  '    var inp = inputs[0] || [], out = outputs[0] || [];',
+  '    var n = out[0] ? out[0].length : 128;',
+  '    if (!inp[0] || !inp[0].length){ for (var o = 0; o < out.length; o++) out[o].fill(0); return true; }',
+  '    for (var i = 0; i < n; i++){',
+  '      var peak = 0;',
+  '      for (var c = 0; c < inp.length; c++){ var v = inp[c][i]; if (v < 0) v = -v; if (v > peak) peak = v; }',
+  '      this.env += (peak - this.env) * (peak > this.env ? this.aEnvUp : this.aEnvDn);',
+  '      if (this.env > this.ref) this.ref = this.env;',
+  '      else { this.ref *= this.aRefDn; if (this.ref < this.refFloor) this.ref = this.refFloor; }',
+  '      var thr = this.ref * this.thrRel; if (thr < this.thrAbs) thr = this.thrAbs;',
+  '      var target = 1;',
+  '      if (this.env >= thr){ this.hold = this.holdN; }',
+  '      else if (this.hold > 0){ this.hold--; }',
+  '      else {',
+  '        var below = 20 * Math.log10((this.env + 1e-9) / thr);',
+  '        var gdb = below * this.expand; if (gdb < -44) gdb = -44;',
+  '        target = Math.pow(10, gdb / 20); if (target < this.minGain) target = this.minGain;',
+  '      }',
+  '      this.gain += (target - this.gain) * (target > this.gain ? this.aGainUp : this.aGainDn);',
+  '      var g = this.gain;',
+  '      for (var c2 = 0; c2 < out.length; c2++) out[c2][i] = (inp[c2] || inp[0])[i] * g;',
+  '    }',
+  '    return true;',
+  '  }',
+  '}',
+  "registerProcessor('rec-dry', RecDryProcessor);"
+].join('\n');
+
+function closeActx(ctx){
+  try { if (ctx && ctx.state !== 'closed' && ctx.close) { var p = ctx.close(); if (p && p.catch) p.catch(function(){}); } } catch(e){}
+}
+function releaseRecAudio(a){
+  if (!a) return;
+  try { if (a.mic) a.mic.getTracks().forEach(function(t){ try { t.stop(); } catch(e){} }); } catch(e){}
+  try { if (a.stream) a.stream.getTracks().forEach(function(t){ try { t.stop(); } catch(e){} }); } catch(e){}
+  try { if (a.nodes) a.nodes.forEach(function(n){ try { if (n.disconnect) n.disconnect(); } catch(e){} }); } catch(e){}
+  closeActx(a.ctx);
+}
+function makeDryScriptProcessor(ctx){
+  var sp = ctx.createScriptProcessor(2048, 1, 1);
+  var sr = ctx.sampleRate || 48000;
+  var aEnvUp = 1 - Math.exp(-1000 / (sr * DRY_ENV_UP_MS));
+  var aEnvDn = 1 - Math.exp(-1000 / (sr * DRY_ENV_DN_MS));
+  var aRefDn = Math.exp(-1 / (sr * DRY_REF_TAU_S));
+  var aGainUp = 1 - Math.exp(-1000 / (sr * DRY_GAIN_UP_MS));
+  var aGainDn = 1 - Math.exp(-1000 / (sr * DRY_GAIN_DN_MS));
+  var holdN = Math.round(sr * DRY_HOLD_MS / 1000);
+  var thrRel = Math.pow(10, DRY_THR_REL_DB / 20);
+  var minGain = Math.pow(10, DRY_MIN_GAIN_DB / 20);
+  var refFloor = Math.pow(10, DRY_REF_FLOOR_DB / 20);
+  var thrAbs = Math.pow(10, DRY_THR_ABS_DB / 20);
+  var env = 0, ref = 0, gain = 1, hold = 0;
+  sp.onaudioprocess = function(ev){
+    var inp = ev.inputBuffer.getChannelData(0);
+    var out = ev.outputBuffer.getChannelData(0);
+    for (var i = 0; i < inp.length; i++){
+      var v = inp[i], pk = v < 0 ? -v : v;
+      env += (pk - env) * (pk > env ? aEnvUp : aEnvDn);
+      if (env > ref) ref = env;
+      else { ref *= aRefDn; if (ref < refFloor) ref = refFloor; }
+      var thr = ref * thrRel; if (thr < thrAbs) thr = thrAbs;
+      var target = 1;
+      if (env >= thr) hold = holdN;
+      else if (hold > 0) hold--;
+      else {
+        var below = 20 * Math.log10((env + 1e-9) / thr);
+        var gdb = below * DRY_EXPAND; if (gdb < DRY_MIN_GAIN_DB) gdb = DRY_MIN_GAIN_DB;
+        target = Math.pow(10, gdb / 20); if (target < minGain) target = minGain;
+      }
+      gain += (target - gain) * (target > gain ? aGainUp : aGainDn);
+      out[i] = v * gain;
+    }
+  };
+  return sp;
+}
+function buildDryStream(micStream, actx){
+  function rawFallback(){
+    closeActx(actx);
+    return { stream: micStream, mic: micStream, ctx: null, nodes: [] };
+  }
+  if (!actx) return Promise.resolve(rawFallback());
+  var src, hp, dest;
+  try {
+    src = actx.createMediaStreamSource(micStream);
+    hp = actx.createBiquadFilter();
+    hp.type = 'highpass'; hp.frequency.value = DRY_HP_HZ; hp.Q.value = 0.707;
+    try {
+      dest = new MediaStreamAudioDestinationNode(actx, { channelCount: 1, channelCountMode: 'explicit', channelInterpretation: 'speakers' });
+    } catch(e){
+      dest = actx.createMediaStreamDestination();
+      try { dest.channelCount = 1; dest.channelCountMode = 'explicit'; } catch(e2){}
+    }
+  } catch(e){ return Promise.resolve(rawFallback()); }
+  function run(node){
+    try {
+      src.connect(hp); hp.connect(node); node.connect(dest);
+      return { stream: dest.stream, mic: micStream, ctx: actx, nodes: [src, hp, node] };
+    } catch(e){
+      try { src.disconnect(); hp.disconnect(); node.disconnect(); } catch(e2){}
+      return rawFallback();
+    }
+  }
+  function scriptPath(){
+    try { return run(makeDryScriptProcessor(actx)); } catch(e){ return rawFallback(); }
+  }
+  var wake = Promise.resolve();
+  try { if (actx.state === 'suspended' && actx.resume) wake = actx.resume().catch(function(){}); } catch(e){}
+  return wake.then(function(){
+    if (!(actx.audioWorklet && actx.audioWorklet.addModule && window.AudioWorkletNode && window.Blob && window.URL && window.URL.createObjectURL)) return scriptPath();
+    var url = null;
+    try { url = URL.createObjectURL(new Blob([DRY_WORKLET_SRC], { type: 'application/javascript' })); } catch(e){ return scriptPath(); }
+    return actx.audioWorklet.addModule(url).then(function(){
+      try { URL.revokeObjectURL(url); } catch(e){}
+      var node = null;
+      try {
+        node = new AudioWorkletNode(actx, 'rec-dry', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1], channelCount: 1, channelCountMode: 'explicit', channelInterpretation: 'speakers' });
+      } catch(e){ return scriptPath(); }
+      return run(node);
+    }, function(){
+      try { URL.revokeObjectURL(url); } catch(e){}
+      return scriptPath();
+    });
+  }, function(){ return scriptPath(); });
+}
+
 function startRec(i){
   if (!micOK()){
     flashMsg(i, '이 브라우저에서는 바로 녹음이 안 돼요. 파일을 골라 주세요.', false);
@@ -42,42 +199,59 @@ function startRec(i){
   }
   var c = cards[i];
   if (!c) return;
+  /* 녹음 중에 스피커로 나오는 소리(녹음 재생·시범 영상)가 마이크로 다시 들어가지 않게 먼저 멈춘다 */
+  try { if (player && !player.paused) player.pause(); } catch(e){}
+  try { if (demoVid && !demoVid.paused) demoVid.pause(); } catch(e){}
   /* 악기 원음 그대로 담기: 통화용 음성 가공(에코 제거·소음 억제·자동 음량 조절)을 끈다.
-     제약 조건을 모르는 브라우저가 거절하면 기본 설정으로 한 번 더 시도한다. */
-  var micWant = { audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } };
+     Chromium 안드로이드는 echoCancellation:{exact:false} 일 때 가공 없는 마이크 경로를 고른다.
+     모르는 브라우저가 거절하면 한 단계씩 물러난다: exact → plain false → {audio:true}. */
+  var micExact = { audio: { echoCancellation: { exact: false }, noiseSuppression: { exact: false }, autoGainControl: { exact: false }, channelCount: { ideal: 1 }, sampleRate: { ideal: 48000 } } };
+  var micPlain = { audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: { ideal: 1 }, sampleRate: { ideal: 48000 } } };
   function micRetryPlain(err){
     var n = err && err.name;
     return n === 'OverconstrainedError' || n === 'TypeError' || n === 'NotSupportedError';
   }
-  navigator.mediaDevices.getUserMedia(micWant).catch(function(err){
+  /* 사용자 누름(제스처) 안에서 AudioContext 를 만들어 둔다 — 모바일 자동재생 정책 */
+  var actx = null;
+  try {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (AC){ try { actx = new AC({ sampleRate: 48000, latencyHint: 'interactive' }); } catch(e){ try { actx = new AC(); } catch(e2){ actx = null; } } }
+  } catch(e){ actx = null; }
+  navigator.mediaDevices.getUserMedia(micExact).catch(function(err){
+    if (!micRetryPlain(err)) throw err;
+    return navigator.mediaDevices.getUserMedia(micPlain);
+  }).catch(function(err){
     if (!micRetryPlain(err)) throw err;
     return navigator.mediaDevices.getUserMedia({ audio: true });
   }).then(function(stream){
-    var mime = pickMime();
-    var opts = { audioBitsPerSecond: 96000 };
-    if (mime) opts.mimeType = mime;
-    var mr = null;
-    try { mr = new MediaRecorder(stream, opts); } catch(e){ try { mr = new MediaRecorder(stream); } catch(e2){ mr = null; } }
-    if (!mr){
-      stream.getTracks().forEach(function(t){ t.stop(); });
-      flashMsg(i, '녹음을 시작하지 못했어요. 파일에서 골라 주세요.', false);
-      openFilePicker(i);
-      return;
-    }
-    rec = { i: i, mr: mr, chunks: [], started: Date.now(), timer: null, uiTimer: null, stream: stream, mime: mr.mimeType || mime || 'audio/webm' };
-    mr.ondataavailable = function(ev){ if (ev.data && ev.data.size) rec.chunks.push(ev.data); };
-    mr.onstop = function(){ finishRec(); };
-    try { mr.start(); } catch(e){
-      stream.getTracks().forEach(function(t){ t.stop(); });
-      flashMsg(i, '녹음을 시작하지 못했어요.', false);
-      return;
-    }
-    c.recBtn.classList.add('recording');
-    c.recBtn.querySelector('span').textContent = '■ 녹음 중… 0:00 · 누르면 저장';
-    rec.timer = setTimeout(function(){ if (rec.mr) stopRec(); }, REC_MAX_MS);
-    rec.uiTimer = setInterval(tickRecUI, 250);
-    flashMsg(i, '녹음 중이에요. 버튼을 다시 누르면 저장합니다.', true);
+    return buildDryStream(stream, actx).then(function(dry){
+      var mime = pickMime();
+      var opts = { audioBitsPerSecond: 96000 };
+      if (mime) opts.mimeType = mime;
+      var mr = null;
+      try { mr = new MediaRecorder(dry.stream, opts); } catch(e){ try { mr = new MediaRecorder(dry.stream); } catch(e2){ mr = null; } }
+      if (!mr){
+        releaseRecAudio(dry);
+        flashMsg(i, '녹음을 시작하지 못했어요. 파일에서 골라 주세요.', false);
+        openFilePicker(i);
+        return;
+      }
+      rec = { i: i, mr: mr, chunks: [], started: Date.now(), timer: null, uiTimer: null, stream: dry.stream, mime: mr.mimeType || mime || 'audio/webm', audio: dry };
+      mr.ondataavailable = function(ev){ if (ev.data && ev.data.size) rec.chunks.push(ev.data); };
+      mr.onstop = function(){ finishRec(); };
+      try { mr.start(); } catch(e){
+        releaseRecAudio(dry);
+        flashMsg(i, '녹음을 시작하지 못했어요.', false);
+        return;
+      }
+      c.recBtn.classList.add('recording');
+      c.recBtn.querySelector('span').textContent = '■ 녹음 중… 0:00 · 누르면 저장';
+      rec.timer = setTimeout(function(){ if (rec.mr) stopRec(); }, REC_MAX_MS);
+      rec.uiTimer = setInterval(tickRecUI, 250);
+      flashMsg(i, '녹음 중이에요. 버튼을 다시 누르면 저장합니다.', true);
+    });
   }).catch(function(err){
+    closeActx(actx);
     var denied = err && (err.name === 'NotAllowedError' || err.name === 'SecurityError' || err.name === 'NotReadableError');
     flashMsg(i, denied ? '마이크를 쓸 수 없어 파일에서 고르게 할게요.' : '녹음을 시작하지 못했어요. 파일에서 골라 주세요.', false);
     openFilePicker(i);
@@ -96,12 +270,15 @@ function stopRec(){
   try { rec.mr.stop(); } catch(e){}
   clearTimeout(rec.timer);
   clearInterval(rec.uiTimer);
-  if (rec.stream) rec.stream.getTracks().forEach(function(t){ t.stop(); });
+  if (rec.audio && rec.audio.mic) rec.audio.mic.getTracks().forEach(function(t){ try { t.stop(); } catch(e){} });
+  if (rec.stream) rec.stream.getTracks().forEach(function(t){ try { t.stop(); } catch(e){} });
 }
 
 function finishRec(){
   var i = rec.i, chunks = rec.chunks.slice(0), mime = rec.mime || 'audio/webm';
-  rec = { i: -1, mr: null, chunks: [], started: 0, timer: null, uiTimer: null, stream: null, mime: '' };
+  var audio = rec.audio || null;
+  rec = { i: -1, mr: null, chunks: [], started: 0, timer: null, uiTimer: null, stream: null, mime: '', audio: null };
+  if (audio) releaseRecAudio(audio);
   var c = cards[i];
   if (c && c.recBtn){
     c.recBtn.classList.remove('recording');
@@ -256,6 +433,7 @@ function syncIcons(){
 }
 
 function togglePlay(i){
+  if (rec.mr){ flashMsg(i, '녹음 중에는 재생할 수 없어요. 녹음을 먼저 멈춰 주세요.', false); return; }
   var data = getAudio(i);
   if (!data){
     if (audioLoading[i]) return;
