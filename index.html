@@ -4718,14 +4718,14 @@ function demoVideoFor(url){
   var v = document.createElement('video');
   v.setAttribute('playsinline', '');
   v.playsInline = true;
-  v.controls = true;
+  v.controls = false;            /* 아직 안 받은 영상에는 플레이어 단추를 그리지 않는다(재생 단추가 덮는다) */
   v.preload = 'none';
   v.poster = 'demo-poster.jpg';
   v.addEventListener('loadedmetadata', demoOnMeta);
   v.addEventListener('error', demoOnError);
   demoVidEl = v; demoVidUrl = url; demoArmedUrl = '';
   /* 기본 영상(demo.m4a, 450KB)은 작아서 바로 건다 */
-  if (url === DEMO_LOCAL_SRC){ v.preload = 'metadata'; v.src = url; demoArmedUrl = url; }
+  if (url === DEMO_LOCAL_SRC){ v.controls = true; v.preload = 'metadata'; v.src = url; demoArmedUrl = url; }
   return v;
 }
 function demoOnMeta(){
@@ -4783,6 +4783,7 @@ function demoArmVideo(){
   if (!v || !isHttp(url)) return;
   if (demoArmedUrl !== url){
     demoArmedUrl = url;
+    v.controls = true;
     v.preload = 'auto';
     v.src = url;
     try { v.load(); } catch(e){}
