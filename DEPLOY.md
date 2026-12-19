@@ -267,7 +267,7 @@
   - 새로 하는 녹음부터 적용된다. 이미 저장된 녹음은 그대로 두었다(운영 DB 무변경). `build/app3.js` 조각에도 같은 수정을 넣어 두었다(조립본은 여전히 `index.html` 과 달라 배포에는 쓰지 않음).
 
 - 22차 배포: 2026-12-19 09:xx KST · "전송량: Cached Egress 5.5GB 초과 대응 — 올린 시범 영상은 누를 때만 받는다 · 한 주일 지난 녹음은 자동 정리"
-  - index.html **324,644 B**, md5 `faa25ab4bf638a06a2d1be9905976980` (로컬 = 배포판 — 배포 뒤 curl·md5 로 확인)
+  - index.html **324,806 B**, md5 `74d92c67b5173d58707dd9d0088f312f` (로컬 = 배포판 `/`·`/index.html`, `curl` + md5 일치 · HTTP 200 · Pages `built`) — 커밋 `613dff5`+`62ae57c`(재생 단추 화면 정리)
   - **원인 진단(운영 DB·Storage 읽기 전용 조사)**
     - `kv_store` 214행 전체 3,694,302자(3.5MB) 중 녹음 본문 6건이 3,692,290자(99.9%). 그러나 앱의 목록 읽기(`fullLoad`)는 `key=not.like.*audio:*` 로 **녹음 본문을 빼고** `key,value,updated_at` 만 받고, 녹음 정보는 `select=key,updated_at`(응답 2~172 B)만 받는다. 재생은 누를 때 `select=value&key=eq.…` 한 건만. 실측 응답 크기: A반 전체 읽기 **1,497 B**, B반 **1,943 B**. → DB 쪽 전송량은 5.5GB 에 비할 수 없다.
     - Storage `demo-videos`: A반 `1797246977365.mp4` **41,519,286 B(39.6MB)**, B반 `1797596716963.mp4` **47,902,824 B(45.7MB)** — 둘 다 휴대폰 기본 저장 방식이라 **moov 원자가 파일 끝**에 있다(파일 머리 64KB 는 `ftyp`+`mdat` 뿐). 이 파일들은 `cache-control: public, max-age=3600` 으로 CDN 에 캐시되고, CDN 캐시 응답이 곧 Cached Egress 다.
