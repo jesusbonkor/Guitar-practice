@@ -12,7 +12,8 @@ mock_supabase.MockKV 로 브라우저 안에서만 도는 가짜 저장소로 �
 1) 2026-12-14(월) 화면 — 이번 주(12/14~12/20)는 비어 있고, 지난주 기록이 보이지 않는다
    · 요일 도장·연습 횟수·평가 도장·질문·답변·과제·녹음이 모두 새 주 기준
    · 옛 무날짜 녹음은 그 녹음한 날이 그 주에 들어 있을 때만 보인다(12/13 녹음은 지난주, 12/14 녹음은 이번 주)
-2) ‹ 지난주(12/07~12/13) — 지난주 기록이 그대로 보인다
+   · 2026-12-19 목사님 지시로 **한 주일이 지난 녹음은 남기지 않는다** — 선생님 화면을 열 때 지난 주 녹음은 지워진다
+2) ‹ 지난주(12/07~12/13) — 도장·질문·답변·과제는 그대로 보이고, 녹음만 지워져 있다
 3) 일요일 밤에 열어 둔 화면이 월요일 0시를 넘기면 스스로 새 주로 넘어간다(다시 열지 않아도)
 4) 이번 주에 새로 녹음하면 주간 키(c:{반}:audio:{i}:{월요일})에 저장되고, 지난주 화면에는 안 보인다
 5) 학생이 이번 주에 남긴 질문·선생님 답변은 그 주에만 남는다
@@ -226,7 +227,7 @@ with sync_playwright() as pw:
     chk('지난주 · 옛 질문·답변 보임',
         (not c0['qaHidden']) and '지난주 질문입니다' in c0['qaText'] and '지난주 답변입니다' in c0['qaText'], c0['qaText'])
     chk('지난주 · 옛 과제 보임', (not c0['hwHidden']) and '크로매틱' in c0['hwText'], c0['hwText'])
-    chk('지난주 · 12/13 녹음 보임', c0['hasAudio'] and '12/13' in c0['when'], c0['when'])
+    chk('지난주 · 12/13 녹음은 한 주일이 지나 지워졌다(2026-12-19 지시)', c0['hasAudio'] is False, c0['when'])
     c1 = pg.evaluate(CARD, 1)
     chk('지난주 · 이번 주 질문·녹음은 안 보임',
         c1['qaHidden'] and c1['hasAudio'] is False and c1['count'] == '0', c1)
@@ -254,15 +255,15 @@ with sync_playwright() as pw:
     chk('새 녹음은 주간 키에 저장(c:A:audio:0:2026-12-14)', weekly_audio is not None and weekly_audio.startswith('data:audio/'),
         (weekly_audio or '')[:32])
     chk('녹음 정보도 주간 키(c:A:ameta:0:2026-12-14)', weekly_meta is not None and '2026-12-14' in (weekly_meta or ''), weekly_meta)
-    chk('옛 무날짜 키는 건드리지 않음', (kv.value(k('c:A:audio:0')) or '').endswith('GkXfo0AgQoaBAUL0'), kv.value(k('c:A:audio:0')))
+    chk('옛 무날짜 키(12/13 녹음)는 지난 주라서 이미 정리됨', kv.value(k('c:A:audio:0')) is None, kv.value(k('c:A:audio:0')))
     c0 = pg.evaluate(CARD, 0)
     chk('녹음한 카드에 12/14 녹음으로 보임', c0['hasAudio'] and '12/14' in c0['when'], c0['when'])
-    chk('새 녹음 뒤에도 옛 키 그대로 두었다', (kv.value(k('c:A:audio:0')) or '').endswith('GkXfo0AgQoaBAUL0'),
+    chk('새 녹음 뒤에도 옛 키는 다시 생기지 않는다', kv.value(k('c:A:audio:0')) is None,
         (kv.value(k('c:A:audio:0')) or '')[:24])
     pg.evaluate(CLOCK, pg.evaluate("t => new Date(t).getTime()", MON_NOW))
     goto_week(pg, -1)
     c0 = pg.evaluate(CARD, 0)
-    chk('그 녹음은 지난주 화면에는 안 보임(12/13 녹음이 보임)', '12/13' in c0['when'], c0['when'])
+    chk('그 녹음은 지난주 화면에는 안 보임(지난 주 녹음은 남기지 않음)', c0['hasAudio'] is False, c0['when'])
     goto_week(pg, 1)
 
     # ══════════ 6) 반 옮기기 — 주간 키까지 함께 ══════════

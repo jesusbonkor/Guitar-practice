@@ -464,6 +464,24 @@
     display:block;width:100%;max-height:60vh;
     aspect-ratio:16 / 9;object-fit:contain;background:#000;
   }
+  /* 올린 영상은 누를 때만 내려받는다 — 그 전에는 이 단추가 플레이어 자리를 덮는다 */
+  .demo-stage{position:relative}
+  .demo-load{
+    position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+    width:100%;height:100%;border:0;padding:8px;cursor:pointer;font:inherit;
+    background:linear-gradient(180deg,rgba(24,16,32,.52),rgba(24,16,32,.74));color:#fff;text-align:center;
+  }
+  .demo-load:active{background:linear-gradient(180deg,rgba(24,16,32,.62),rgba(24,16,32,.82))}
+  .demo-load .dl-ico{
+    display:flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:50%;
+    background:#fff;color:#6f2f92;font-size:15px;box-shadow:0 2px 10px rgba(0,0,0,.45);
+  }
+  .demo-load .dl-tx{font-size:12.5px;font-weight:800;line-height:1.25}
+  .demo-load .dl-sub{font-size:9.5px;font-weight:700;line-height:1.3;opacity:.85}
+  @media (max-width:260px){
+    .demo-load .dl-ico{width:38px;height:38px;font-size:13px}
+    .demo-load .dl-tx{font-size:11px;padding:0 2px}
+  }
   .demo-note{
     margin-top:6px;font-size:11.5px;font-weight:700;line-height:1.45;color:var(--stamp);
   }
@@ -2198,6 +2216,7 @@ function fullLoadNow(){
       syncing = false; loadedOnce = true; loadedCls = cls; lastLoadOk = true; setSync('ok');
       /* 이 반의 수업 일정(c:{반}:sched)을 읽어 왔으면 그 반의 수업 요일 기준으로 주간을 다시 잡는다 */
       if (syncWeekBase()){ buildWeek(); ch = true; }
+      pruneOldAudio();          /* 한 주일이 지난 녹음은 남기지 않는다 */
       return ch;
     })
     .catch(function(){
@@ -2266,6 +2285,56 @@ function pollOnce(rerender){
       if (ch && rerender) rerender();
     })
     .catch(function(){ syncing = false; setSync('error'); });
+}
+
+/* ═══════════════ 지난 주 녹음은 남기지 않는다 ═══════════════
+   2026-12-19 목사님: "한 주일이 지난 녹음 자료는 없애도 괜찮아. 보관하지 않아도 돼."
+   녹음 한 건이 0.4~0.7MB 라 쌓이면 저장 용량·전송량이 함께 는다. 이 반의 이번 주
+   (그 반 수업 요일 기준) 녹음은 그대로 두고, 지난 주 시작일이 붙은 키와 옛 무날짜 키
+   (녹음 시각이 이번 주보다 앞선 것)만 지운다. 도장·연습 횟수·질문·답변·평가·월말 포도알·
+   학생 명단·일정·시범 연주는 건드리지 않는다. 선생님 화면에서만 동작한다. */
+var prunedFor = '';
+function curWeekStartKey(){
+  return dkey(weekStartOf(new Date(), classStartDow(cls)));
+}
+function oldAudioKeys(){
+  var p = clsPrefix(), start = curWeekStartKey(), out = [], seen = {};
+  function isOld(i, wk){
+    if (wk) return wk < start;              /* 지난 주 시작일이 붙은 키 */
+    var raw = store.get(p + 'ameta:' + i), o = null;
+    try { o = raw ? JSON.parse(raw) : null; } catch(e){ o = null; }
+    if (!o || !o.time) return false;         /* 시각을 모르는 옛 키는 그대로 둔다 */
+    var d = new Date(o.time);
+    return !isNaN(d.getTime()) && dkey(d) < start;
+  }
+  function consider(key){
+    if (key.indexOf(p) !== 0) return;
+    var m = /^(audio|ameta):(\d+)(?::(\d{4}-\d{2}-\d{2}))?$/.exec(key.slice(p.length));
+    if (!m) return;
+    if (!isOld(m[2], m[3])) return;
+    var tail = ':' + m[2] + (m[3] ? ':' + m[3] : '');
+    [p + 'audio' + tail, p + 'ameta' + tail].forEach(function(k2){
+      if (seen[k2]) return;                  /* 아직 서버로 못 보낸 녹음은 건드리지 않는다 */
+      if (isPending(k2)) return;
+      seen[k2] = 1; out.push(k2);
+    });
+  }
+  Object.keys(kvMeta).forEach(consider);     /* 녹음 본문 키(값은 화면에 안 올려 둔다) */
+  Object.keys(memStore).forEach(consider);   /* 녹음 정보(ameta) 키 */
+  return out;
+}
+function pruneOldAudio(){
+  if (!loadedOnce || moving || syncing || !isTeacher()) return;
+  var mark = NS + cls + '@' + curWeekStartKey();
+  if (prunedFor === mark) return;
+  var keys = oldAudioKeys();
+  if (!keys.length){ prunedFor = mark; return; }
+  prunedFor = mark;
+  deleteKeys(keys, function(err){
+    if (err){ prunedFor = ''; return; }      /* 다음 불러오기에서 다시 시도 */
+    keys.forEach(function(k){ delete memStore[k]; delete kvMeta[k]; });
+    try { console.log('지난 주 녹음 정리: ' + keys.length + '건'); } catch(e){}
+  });
 }
 
 /* ═══════════════ 반 · 키 이름 ═══════════════ */
@@ -4544,6 +4613,11 @@ var videoOpen = false;
 /* 올린 영상이 있는데 사용자가 직접 접었는지 — 그 반에 머무는 동안만 기억한다(반을 바꾸면 다시 펼친다) */
 var videoOwnCollapsed = false;
 var demoVid = null;
+/* 시범 연주 <video> 는 영상 주소마다 하나만 만들어 두고 쓴다. 화면을 다시 그릴 때마다
+   새 <video> 를 만들면 올린 영상(수십 MB)을 다시 내려받게 된다(2026-12-19 전송량 대책). */
+var demoVidEl = null, demoVidUrl = '', demoArmedUrl = '';
+var demoStageEl = null, demoNoteEl = null;
+var DEMO_LOCAL_SRC = 'demo.m4a';
 var demoPos = 0;
 var demoPlaying = false;
 var DEMO_META = '1과 연습 1-1 · 한 박씩 고르게 · 0:29';
@@ -4631,13 +4705,99 @@ function extLabel(btn, open, full){
   btn.textContent = open ? '닫기' : full;
 }
 
+/* ── 시범 연주 영상: 누를 때만 내려받는다 ─────────────────────────────
+   2026-12-19 Supabase Cached Egress 5.5GB 초과의 주원인은 올린 시범 연주 영상
+   (A반 41MB · B반 48MB)을 앱을 열 때마다 통째로 내려받은 것이었다. 그래서
+   ① <video> 는 영상 주소마다 하나만 만들어 두고(preload 없이), 누르기 전에는 src 를 걸지 않고
+   ② 화면을 다시 그려도 같은 요소를 다시 넣기만 한다(재생 위치·재생 중 상태가 유지된다). */
+function demoVideoFor(url){
+  if (demoVidEl && demoVidUrl === url) return demoVidEl;
+  try {
+    if (demoVidEl){ demoVidEl.pause(); demoVidEl.removeAttribute('src'); demoVidEl.load(); }
+  } catch(e){}
+  var v = document.createElement('video');
+  v.setAttribute('playsinline', '');
+  v.playsInline = true;
+  v.controls = true;
+  v.preload = 'none';
+  v.poster = 'demo-poster.jpg';
+  v.addEventListener('loadedmetadata', demoOnMeta);
+  v.addEventListener('error', demoOnError);
+  demoVidEl = v; demoVidUrl = url; demoArmedUrl = '';
+  /* 기본 영상(demo.m4a, 450KB)은 작아서 바로 건다 */
+  if (url === DEMO_LOCAL_SRC){ v.preload = 'metadata'; v.src = url; demoArmedUrl = url; }
+  return v;
+}
+function demoOnMeta(){
+  var v = this;
+  if (demoNoteEl){ demoNoteEl.hidden = true; demoNoteEl.textContent = ''; }
+  if (demoPos > 0.05 && demoPos < (v.duration || 0) - 0.2){ try { v.currentTime = demoPos; } catch(e){} }
+}
+function demoOnError(){
+  var v = this, note = demoNoteEl;
+  if (!note) return;
+  if (demoVidUrl !== DEMO_LOCAL_SRC){
+    note.textContent = '올린 영상을 재생할 수 없어요. 휴대폰에서 재생되는 MP4(H.264) 영상으로 다시 올려 주세요.';
+    note.hidden = false;
+    return;
+  }
+  if (!v.getAttribute('data-fb')){
+    v.setAttribute('data-fb', '1');
+    note.textContent = '영상을 여는 중이에요…';
+    note.hidden = false;
+    loadDemoFallback(function(){
+      if (!window.DEMO_VIDEO_SRC){
+        note.textContent = '영상을 불러오지 못했어요. ↻ 새로고침을 눌러 다시 해 보세요.';
+        return;
+      }
+      v.src = window.DEMO_VIDEO_SRC;
+      demoArmedUrl = window.DEMO_VIDEO_SRC;
+      v.load();
+      var p = v.play(); if (p && p.catch) p.catch(function(){});
+    });
+    return;
+  }
+  note.textContent = '영상을 불러오지 못했어요. ↻ 새로고침을 눌러 다시 해 보세요.';
+  note.hidden = false;
+}
+/* 영상을 아직 받지 않았을 때 플레이어 자리에 얹는 재생 단추 */
+function demoLoadBtn(){
+  var b = el('button', 'demo-load');
+  b.type = 'button';
+  b.id = 'demoLoadBtn';
+  b.setAttribute('aria-label', '이번 주 시범 연주 영상 재생');
+  b.appendChild(el('span', 'dl-ico', '▶'));
+  b.appendChild(el('span', 'dl-tx', '시범 연주 영상 보기'));
+  b.appendChild(el('span', 'dl-sub', '누를 때만 받아요'));
+  b.addEventListener('click', function(ev){
+    if (ev && ev.preventDefault) ev.preventDefault();
+    if (ev && ev.stopPropagation) ev.stopPropagation();
+    demoArmVideo();
+  });
+  return b;
+}
+/* 누른 순간에만 영상 주소를 걸고 재생한다 */
+function demoArmVideo(){
+  var url = demoGet('demo:videoUrl');
+  var v = demoVid;
+  if (!v || !isHttp(url)) return;
+  if (demoArmedUrl !== url){
+    demoArmedUrl = url;
+    v.preload = 'auto';
+    v.src = url;
+    try { v.load(); } catch(e){}
+  }
+  var p = v.play(); if (p && p.catch) p.catch(function(){});
+  paintDemo(false);      /* 재생 단추를 걷고 플레이어만 남긴다(같은 <video> 를 다시 넣는다) */
+}
+
 function paintDemo(isTap){
   if (!demoBody) return;
   if (demoVid){
-    if (videoOpen) demoPos = demoVid.currentTime || 0;
+    demoPos = demoVid.currentTime || 0;
     demoPlaying = videoOpen && !demoVid.paused && !demoVid.ended;
-    try { demoVid.pause(); } catch(e){}
-    demoVid = null;
+    /* 접을 때만 멈춘다 — 화면을 다시 그리는 것만으로 재생이 끊기지 않게 */
+    if (!videoOpen){ try { demoVid.pause(); } catch(e){} demoPlaying = false; }
   }
   demoBody.textContent = '';
 
@@ -4691,59 +4851,27 @@ function paintDemo(isTap){
       videoOpen = true;
       videoOwnCollapsed = false;
       paintDemo(true);
-      if (demoVid){ var p0 = demoVid.play(); if (p0 && p0.catch) p0.catch(function(){}); }
+      /* 올린 영상을 아직 안 받았으면 재생 단추로 안내한다(여기서 받지 않음) */
+      if (demoVid && demoArmedUrl){ var p0 = demoVid.play(); if (p0 && p0.catch) p0.catch(function(){}); }
     }
   });
   demoBody.appendChild(card);
   }
 
   if (videoOpen){
-    var stage = el('div', 'demo-stage');
-    var v = document.createElement('video');
-    v.setAttribute('playsinline', '');
-    v.playsInline = true;
-    v.controls = true;
-    v.preload = 'metadata';
-    if (hasOwn){
-      v.src = vidUrl;
-      v.setAttribute('aria-label', '이번 주 시범 연주 영상' + (vidTitle ? ' · ' + vidTitle : ''));
-    } else {
-      v.poster = 'demo-poster.jpg';
-      v.src = 'demo.m4a';
-      v.setAttribute('aria-label', '이번 주 시범 연주 영상 · 1과 연습 1-1');
-    }
-    var note = el('p', 'demo-note', '');
-    note.hidden = true;
-    v.addEventListener('loadedmetadata', function(){
-      note.hidden = true;
-      if (demoPos > 0.05 && demoPos < (v.duration || 0) - 0.2){ try { v.currentTime = demoPos; } catch(e){} }
-      if (isTap || demoPlaying){ var p = v.play(); if (p && p.catch) p.catch(function(){}); }
-    });
-    v.addEventListener('error', function(){
-      if (hasOwn){
-        note.textContent = '올린 영상을 재생할 수 없어요. 휴대폰에서 재생되는 MP4(H.264) 영상으로 다시 올려 주세요.';
-        note.hidden = false;
-        return;
-      }
-      if (!v.getAttribute('data-fb')){
-        v.setAttribute('data-fb', '1');
-        note.textContent = '영상을 여는 중이에요…';
-        note.hidden = false;
-        loadDemoFallback(function(){
-          if (!window.DEMO_VIDEO_SRC){
-            note.textContent = '영상을 불러오지 못했어요. ↻ 새로고침을 눌러 다시 해 보세요.';
-            return;
-          }
-          v.src = window.DEMO_VIDEO_SRC;
-          v.load();
-          var p = v.play(); if (p && p.catch) p.catch(function(){});
-        });
-        return;
-      }
-      note.textContent = '영상을 불러오지 못했어요. ↻ 새로고침을 눌러 다시 해 보세요.';
-      note.hidden = false;
-    });
+    if (!demoStageEl) demoStageEl = el('div', 'demo-stage');
+    if (!demoNoteEl){ demoNoteEl = el('p', 'demo-note', ''); demoNoteEl.hidden = true; }
+    var stage = demoStageEl, note = demoNoteEl;
+    var v = demoVideoFor(hasOwn ? vidUrl : DEMO_LOCAL_SRC);
+    v.setAttribute('aria-label', hasOwn
+      ? ('이번 주 시범 연주 영상' + (vidTitle ? ' · ' + vidTitle : ''))
+      : '이번 주 시범 연주 영상 · 1과 연습 1-1');
+    stage.textContent = '';
     stage.appendChild(v);
+    /* 올린 영상은 재생 단추를 누를 때만 내려받는다 */
+    if (hasOwn && demoArmedUrl !== vidUrl) stage.appendChild(demoLoadBtn());
+    note.hidden = true;
+    note.textContent = '';
     demoBody.appendChild(stage);
     demoBody.appendChild(note);
     demoVid = v;
@@ -6327,6 +6455,7 @@ function afterIdentity(){
   paintWho();
   paintDemo();
   if (monthOn) paintMonth();
+  pruneOldAudio();      /* 선생님 화면을 열면 지난 주 녹음을 정리한다 */
 }
 
 
